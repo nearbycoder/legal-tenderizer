@@ -9,7 +9,7 @@ using UnityEngine.UIElements;
 namespace LT
 {
     /// `-lt-pad <logfile>` plugs in a pretend Xbox controller, plays with nothing else, and checks that every button on every
-    /// screen can be reached.
+    /// screen can be reached. Add `-lt-ui 1.3` to test the menus at their largest size, which uses the narrow layout.
     public class PadTest : MonoBehaviour
     {
         static string log;
@@ -23,6 +23,9 @@ namespace LT
             int i = System.Array.IndexOf(a, "-lt-pad");
             if (i < 0 || i + 1 >= a.Length) return;
             log = a[i + 1];
+            int u = System.Array.IndexOf(a, "-lt-ui");
+            if (u > 0 && u + 1 < a.Length)
+                Ui.TestScale = float.Parse(a[u + 1], System.Globalization.CultureInfo.InvariantCulture);
             File.WriteAllText(log, "");
             Game.NoSave = true;
             Game.TestDir = Path.Combine(Application.temporaryCachePath, "lt-pad-" + Guid.NewGuid().ToString("N"));
@@ -97,12 +100,13 @@ namespace LT
                 Check(book + " focuses " + Ui.CatName[c], ui.Selected.StartsWith(id + ":"), ui.Selected);
                 yield return Press(GamepadButton.A);
                 var category = ui.doc.rootVisualElement.Q(id);
-                Check(book + " opens " + Ui.CatName[c], category?.ClassListContains("on") == true &&
-                      ui.Selected.StartsWith(id + ":"), ui.Selected);
+                Check(book + " opens " + Ui.CatName[c],
+                      category?.ClassListContains("on") == true && ui.Selected.StartsWith(id + ":"), ui.Selected);
                 yield return Screen(book + " / " + Ui.CatName[c]);
             }
             yield return Stick(Vector2.right);
-            Check(book + " returns from the sidebar to its items", ui.Selected.StartsWith(book == "shop" ? "u-" : "k-"), ui.Selected);
+            Check(book + " returns from the sidebar to its items", ui.Selected.StartsWith(book == "shop" ? "u-" : "k-"),
+                  ui.Selected);
             yield return Trigger(true, .08f);
             Check(book + " trigger wraps to Hands", ui.doc.rootVisualElement.Q("category-0")?.ClassListContains("on") == true);
         }
@@ -133,8 +137,10 @@ namespace LT
             yield return Press(GamepadButton.DpadDown);
             yield return Press(sound < .99f ? GamepadButton.DpadRight : GamepadButton.DpadLeft);
             Check("left/right changes the selected Music slider", Settings.Music != sound, ui.Selected);
-            if (hadMusic) Settings.Music = sound;
-            else PlayerPrefs.DeleteKey("music");
+            if (hadMusic)
+                Settings.Music = sound;
+            else
+                PlayerPrefs.DeleteKey("music");
             yield return Press(GamepadButton.B);
             Check("B goes back", ui.screen == "menu", ui.screen);
             for (int i = 0; i < 5 && !ui.Selected.Contains("Credits"); i++) yield return Press(GamepadButton.DpadDown);
@@ -206,8 +212,8 @@ namespace LT
             yield return W(.8f);
             var wallet = ui.Hud.Q(className: "wallet");
             float walletHeight = wallet.layout.height, maxHeightChange = 0;
-            void MeasureWallet(GeometryChangedEvent e) =>
-                maxHeightChange = Mathf.Max(maxHeightChange, Mathf.Abs(e.newRect.height - walletHeight));
+            void MeasureWallet(GeometryChangedEvent e) => maxHeightChange =
+                Mathf.Max(maxHeightChange, Mathf.Abs(e.newRect.height - walletHeight));
             wallet.RegisterCallback<GeometryChangedEvent>(MeasureWallet);
             int level = Game.I.S.level;
             Game.I.S.xp = GameState.XpNeed(level) - .5;
@@ -217,14 +223,17 @@ namespace LT
             wallet.UnregisterCallback<GeometryChangedEvent>(MeasureWallet);
             Check("right trigger feeds Gus", Game.I.S.money > cash, "$" + Game.I.S.money);
             Check("wallet stays in place through payouts and a level-up",
-                  Game.I.S.level > level && walletHeight > 0 && maxHeightChange < .5f, $"height changed by {maxHeightChange:0.##}");
+                  Game.I.S.level > level && walletHeight > 0 && maxHeightChange < .5f,
+                  $"height changed by {maxHeightChange:0.##}");
 
             yield return Press(GamepadButton.Y);
             yield return Press(GamepadButton.DpadLeft);
             yield return Press(GamepadButton.DpadDown);
             yield return Press(GamepadButton.A);
-            Check("a locked Pail sidebar entry keeps Hands open", ui.Selected.StartsWith("category-1:") &&
-                  ui.doc.rootVisualElement.Q("category-0")?.ClassListContains("on") == true, ui.Selected);
+            Check("a locked Pail sidebar entry keeps Hands open",
+                  ui.Selected.StartsWith("category-1:") &&
+                      ui.doc.rootVisualElement.Q("category-0")?.ClassListContains("on") == true,
+                  ui.Selected);
             yield return Press(GamepadButton.B);
 
             // the menus in the game, with everything unlocked
@@ -264,14 +273,14 @@ namespace LT
             Check("A disables automatic buying", !ui.AutoBuy);
             yield return MoveTo("max");
             yield return Press(GamepadButton.A);
-            Check("Hide maxed filters the grid and keeps focus", ui.doc.rootVisualElement.Q("u-grip") == null &&
-                  ui.Selected.StartsWith("max:"), ui.Selected);
+            Check("Hide maxed filters the grid and keeps focus",
+                  ui.doc.rootVisualElement.Q("u-grip") == null && ui.Selected.StartsWith("max:"), ui.Selected);
             yield return MoveTo("u-quick");
             yield return MoveTo("detail-buy");
             had = Game.I.S.upgradesBought;
             yield return Press(GamepadButton.A);
-            Check("detail Buy purchases once and keeps focus", Game.I.S.upgradesBought == had + 1 &&
-                  ui.Selected.StartsWith("detail-buy:"), ui.Selected);
+            Check("detail Buy purchases once and keeps focus",
+                  Game.I.S.upgradesBought == had + 1 && ui.Selected.StartsWith("detail-buy:"), ui.Selected);
             yield return MoveTo("detail-buy-max");
             had = Game.I.S.upgradesBought;
             yield return Press(GamepadButton.A);
@@ -302,8 +311,8 @@ namespace LT
             yield return MoveTo("detail-learn");
             learned = Game.I.S.knacksLearned;
             yield return Press(GamepadButton.A);
-            Check("A learns from the detail panel", Game.I.S.knacksLearned == learned + 1 &&
-                  ui.Selected.StartsWith("detail-learn:"), ui.Selected);
+            Check("A learns from the detail panel",
+                  Game.I.S.knacksLearned == learned + 1 && ui.Selected.StartsWith("detail-learn:"), ui.Selected);
             yield return Press(GamepadButton.DpadLeft);
             Check("Left returns to the same knack", ui.Selected.StartsWith("k-0.2.0:"), ui.Selected);
             yield return Press(GamepadButton.RightShoulder);

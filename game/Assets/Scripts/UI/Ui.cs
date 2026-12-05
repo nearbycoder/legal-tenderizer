@@ -115,7 +115,7 @@ namespace LT
             var rt = ps.targetTexture;
             float w = rt ? rt.width : Screen.width, h = rt ? rt.height : Screen.height;
             bool phone = In.Device == Device.Touch && (Small ?? (Screen.dpi > 0 && Mathf.Min(w, h) / Screen.dpi < 4.6f));
-            float k = Mathf.Clamp(Settings.Ui, .8f, 1.3f) * (phone ? 1.34f : 1);
+            float k = Mathf.Clamp(TestScale ?? Settings.Ui, .8f, 1.3f) * (phone ? 1.34f : 1);
             var safe = rt ? new Rect(0, 0, w, h) : Screen.safeArea;
             var now = new Vector4(w, h, k, safe.x + safe.width * 7);
             if (now == fitted) return;
@@ -131,9 +131,12 @@ namespace LT
             }
             root.On("compact", h * s < 900);
             root.On("tall", h > w);
+            root.On("narrow", w * s < 1650); // the Duo's screens, small windows and split-screen iPads
         }
         /// Lets screenshots pretend to be a phone.
         public static bool? Small;
+        /// Lets tests try a menu size without changing the player's settings.
+        public static float? TestScale;
 
         void OnDevice()
         {

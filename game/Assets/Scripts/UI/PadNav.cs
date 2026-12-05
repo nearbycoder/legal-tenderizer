@@ -12,9 +12,9 @@ namespace LT
         VisualElement at, ring, hints;
         Rect ringAt;
         string hintsFor;
-        static bool Usable(VisualElement e) => e.enabledInHierarchy && e.resolvedStyle.display != DisplayStyle.None &&
-                                               e.resolvedStyle.visibility == Visibility.Visible &&
-                                               e.worldBound.width > 0 && e.worldBound.height > 0;
+        static bool Usable(VisualElement e) => e.enabledInHierarchy && e.resolvedStyle.display != DisplayStyle.None
+                                               && e.resolvedStyle.visibility == Visibility.Visible
+                                               && e.worldBound.width > 0 && e.worldBound.height > 0;
 
         void Focus(VisualElement e)
         {
@@ -45,9 +45,9 @@ namespace LT
             if (keep == null && lastName?.StartsWith("detail-") == true) keep = CurrentItem();
             return keep ?? on ?? first;
         }
-        VisualElement CurrentItem() => screen == "shop" && sel != null        ? layer.Q("u-" + sel.id)
+        VisualElement CurrentItem() => screen == "shop" && sel != null      ? layer.Q("u-" + sel.id)
                                        : screen == "knacks" && ksel != null ? layer.Q("k-" + ksel.id)
-                                                                             : null;
+                                                                            : null;
         /// The button a push in this direction moves to.
         VisualElement Toward(VisualElement from, Vector2Int d)
         {
@@ -80,10 +80,14 @@ namespace LT
                                  best = e;
                              }
                          });
-            if (d == Vector2Int.left &&
-                (from.ClassListContains("card") && best?.ClassListContains("card") != true ||
-                 from.ClassListContains("node") && best?.ClassListContains("node") != true))
+            if (d == Vector2Int.left && (from.ClassListContains("card") && best?.ClassListContains("card") != true ||
+                                         from.ClassListContains("node") && best?.ClassListContains("node") != true))
                 return layer.Q("category-" + (screen == "shop" ? cat : kcat));
+            // Past the last column, Right goes to the panel's main button, however far down a tall screen puts it.
+            if (d == Vector2Int.right && (from.ClassListContains("card") || from.ClassListContains("node")) &&
+                best?.ClassListContains("card") != true && best?.ClassListContains("node") != true &&
+                (layer.Q("detail-buy") ?? layer.Q("detail-learn")) is VisualElement main && Usable(main))
+                return main;
             return best;
         }
         static readonly Vector2Int[] Directions = { Vector2Int.up, Vector2Int.down, Vector2Int.left, Vector2Int.right };
@@ -107,19 +111,20 @@ namespace LT
             }
             return steps;
         }
-        internal Vector2Int StepTo(string name) =>
-            layer.Q(name) is VisualElement e && Routes(at).TryGetValue(e, out var step) ? step : Vector2Int.zero;
+        internal Vector2Int StepTo(string name) => layer.Q(name) is VisualElement e && Routes(at).TryGetValue(e, out var step)
+                                                       ? step
+                                                       : Vector2Int.zero;
         public (int all, List<string> lost) Audit()
         {
             var routes = Routes(First());
             var lost = new List<string>();
             int count = 0;
             layer.Query<VisualElement>().ForEach(e =>
-            {
-                if (!(e.userData is Nav) || !Usable(e)) return;
-                count++;
-                if (!routes.ContainsKey(e)) lost.Add(e.name + ":" + e.Q<Label>()?.text);
-            });
+                                                 {
+                                                     if (!(e.userData is Nav) || !Usable(e)) return;
+                                                     count++;
+                                                     if (!routes.ContainsKey(e)) lost.Add(e.name + ":" + e.Q<Label>()?.text);
+                                                 });
             return (count, lost);
         }
         public string Selected => at == null ? "nothing" : (at.name ?? "") + ":" + (at.Q<Label>()?.text ?? "");

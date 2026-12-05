@@ -430,13 +430,13 @@ namespace LT
             Game.Say("Footsteps upstairs. The tycoon's making a deposit. Act like a bundle!", 9);
             yield return Snap("30_busy", 1.2f);
 
-            foreach (int c in new[] { 0, 3, 8 })
+            for (int c = 0; c < 10; c++)
             {
                 ui.Pick(c);
                 ui.Open("shop");
                 yield return Snap("4" + c + "_shop");
             }
-            foreach (int c in new[] { 0, 8 })
+            for (int c = 0; c < 10; c++)
             {
                 ui.Pick(c);
                 ui.Open("knacks");

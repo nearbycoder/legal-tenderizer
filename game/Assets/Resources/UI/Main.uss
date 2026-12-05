@@ -464,3 +464,27 @@ Label { margin: 0; padding: 0; }
 .compact .banner { height: 130px; top: 22%; }
 .compact .banner .b { font-size: 64px; }
 .compact .banner .s { font-size: 24px; margin-top: -6px; }
+
+/* ---------- narrow screens: the books keep two roomy columns instead of four cramped ones ---------- */
+.narrow .page { padding: 18px 18px 20px 18px; }
+.narrow .cats { width: 196px; margin-right: 14px; }
+.narrow .cat { padding: 0 10px; }
+.narrow .cat .icon { width: 30px; height: 30px; margin-right: 10px; }
+.narrow .cat .t { font-size: 23px; }
+.narrow .detail { width: 330px; padding: 18px 18px; margin-left: 10px; }
+.narrow .detail .t { font-size: 30px; }
+.narrow .detail .d { font-size: 20px; }
+.narrow .toolbar { flex-wrap: wrap; height: auto; min-height: 56px; }
+.narrow .toolbar .btn.small { margin-top: 4px; margin-bottom: 4px; }
+.narrow .toolbar .sub { flex-grow: 1; flex-shrink: 1; flex-basis: 0; min-width: 200px; margin-top: 4px; }
+.narrow .card { width: 48%; min-width: 0; margin-right: 2%; }
+.narrow .card .t { font-size: 23px; }
+.narrow .kcol { width: 32%; }
+.narrow .node { padding: 0 10px 0 8px; }
+.narrow .orb { width: 50px; height: 50px; margin-right: 8px; }
+.narrow .orb .icon { width: 30px; height: 30px; }
+.narrow .node .kn { font-size: 21px; }
+.narrow .node .lv { font-size: 17px; }
+.narrow .link { margin-left: 33px; }
+.tall .book { max-height: 1500px; }
+.tall .cats { justify-content: flex-start; }
