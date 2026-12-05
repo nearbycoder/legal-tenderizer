@@ -60,11 +60,13 @@ namespace LT
             d.aperture.value = 2;
         }
 
-        public void Open(string s)
+        public void Open(string s) => Open(s, null, true);
+
+        void Open(string s, string focusName, bool keepScroll)
         {
             bool same = s == screen && s != null;
-            float keep = same ? layer.Q<ScrollView>()?.scrollOffset.y ?? 0 : 0;
-            if (!same) lastName = null;
+            float keep = same && keepScroll ? layer.Q<ScrollView>()?.scrollOffset.y ?? 0 : 0;
+            lastName = focusName ?? (same && keepScroll ? lastName : null);
             screen = s;
             layer.Clear();
             at = null;
@@ -216,7 +218,11 @@ namespace LT
         void Page(int d)
         {
             int i = Array.IndexOf(Pages, screen);
-            if (i >= 0) Open(Pages[(i + d + 3) % 3]);
+            if (i >= 0)
+            {
+                string page = Pages[(i + d + Pages.Length) % Pages.Length];
+                Open(page, at?.ClassListContains("tab") == true ? "page-" + page : null, false);
+            }
         }
         void Category(int d)
         {
@@ -230,11 +236,7 @@ namespace LT
             else if (screen == "knacks")
                 SetCat((kcat + d + 10) % 10);
             else if (screen == "ledger")
-            {
-                ltab = LedgerTabs[(Array.IndexOf(LedgerTabs, ltab) + d + 3) % 3];
-                lastName = null;
-                Open("ledger");
-            }
+                SetLedgerTab(LedgerTabs[(Array.IndexOf(LedgerTabs, ltab) + d + LedgerTabs.Length) % LedgerTabs.Length]);
         }
         void SetCat(int c)
         {
@@ -249,8 +251,12 @@ namespace LT
                 kcat = c;
                 ksel = null;
             }
-            lastName = null;
-            Open(screen);
+            Open(screen, at?.ClassListContains("cat") == true ? "category-" + c : null, false);
+        }
+        void SetLedgerTab(string id)
+        {
+            ltab = id;
+            Open("ledger", "ledger-" + id, false);
         }
         void Ask(string title, string text, string yes, Action act)
         {
@@ -267,13 +273,13 @@ namespace LT
             void Tab(int i, string t, string ic)
             {
                 var e = h.E("tab" + (i == on ? " on" : ""), true);
+                e.name = "page-" + Pages[i];
                 e.Ic(ic);
                 e.L(t, "h");
                 e.Go(() =>
                      {
-                         if (i != on) Open(Pages[i]);
+                         if (i != on) Open(Pages[i], e.name, false);
                      });
-                e.RemoveFromClassList("nav"); // controllers use the shoulder buttons
             }
             h.L(In.PadSay("<sprite name=\"pad_lb\">"), "pic padonly");
             Tab(0, "Upgrades", "shopping-bag");
@@ -285,9 +291,9 @@ namespace LT
             refresh += () =>
                 c.Set(on == 1 ? Game.I.S.points + (Game.I.S.points == 1 ? " point" : " points") : Num.Money(Game.I.S.money));
             var x = h.E("close", true);
+            x.name = "close-book";
             x.Ic("x");
             x.Go(() => Open(null));
-            x.RemoveFromClassList("nav");
             b.E("weave");
             return b.E("page");
         }
@@ -298,6 +304,7 @@ namespace LT
             {
                 int k = i;
                 var c = cats.E("cat" + (i == on ? " on" : ""), true);
+                c.name = "category-" + k;
                 c.Ic(CatIcons[i]);
                 var x = c.E("grow");
                 x.L(CatName[i], "t h");
@@ -312,7 +319,6 @@ namespace LT
                          }
                          SetCat(k);
                      });
-                c.RemoveFromClassList("nav"); // controllers use the triggers
                 refresh += () =>
                 {
                     var v = info(k);
@@ -377,7 +383,7 @@ namespace LT
                 if (BuyAll() == 0) Sfx.Play("deny");
                 screenDirty = true;
             };
-            bar.B("Buy everything", () => allAction(), "small").RemoveFromClassList("nav");
+            bar.B("Buy everything", () => allAction(), "small").name = "buy-all";
             var ab = bar.B("",
                            () =>
                            {
@@ -398,7 +404,7 @@ namespace LT
                 new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden }.Cls("grid");
             mid.Add(grid);
             var det = p.E("detail", true);
-            bool first = true;
+            bool first = true, removeMaxed = false;
             Upgrade fallback = null;
             foreach (var u in Content.Upgrades)
             {
@@ -454,6 +460,7 @@ namespace LT
                 {
                     int l = g.S.up[u.index];
                     bool mx = l >= u.max, rv = g.S.Revealed(u);
+                    if (hideMax && mx) removeMaxed = true;
                     e.On("can", g.S.CanBuy(u));
                     e.On("max", mx);
                     e.On("shut", !rv);
@@ -462,10 +469,23 @@ namespace LT
                     for (int i = 0; i < pips.Length; i++) pips[i].On("on", i < l);
                 };
             }
-            if (sel == null || (int)sel.cat != cat) sel = fallback;
-            if (fallback == null) grid.contentContainer.L("Everything here is maxed out.", "none h");
+            if (sel == null || grid.Q("u-" + sel.id) == null)
+            {
+                sel = fallback;
+                if (lastName?.StartsWith("detail-") == true) lastName = sel == null ? "max" : "u-" + sel.id;
+            }
+            if (fallback == null)
+            {
+                hm.AddToClassList("first");
+                grid.contentContainer.L("Everything here is maxed out.", "none h");
+            }
             refresh += () =>
             {
+                if (removeMaxed)
+                {
+                    Open("shop");
+                    return;
+                }
                 ab.Text(AutoBuy ? "Auto-buy: on" : "Auto-buy: off");
                 hm.Text(hideMax ? "Show maxed" : "Hide maxed");
                 Detail(det);
@@ -525,10 +545,9 @@ namespace LT
                 if (n == 0) Sfx.Play("deny", .6f);
                 screenDirty = true;
             }
-            var a = d.B("Buy  " + Num.Money(g.S.Cost(u)), () => Do(false), can ? "wide" : "wide off");
-            a.RemoveFromClassList("nav");
+            d.B("Buy  " + Num.Money(g.S.Cost(u)), () => Do(false), can ? "wide" : "wide off").name = "detail-buy";
             if (u.max - l > 1)
-                d.B("Buy as many as you can", () => Do(true), can ? "wide ghost" : "wide ghost off").RemoveFromClassList("nav");
+                d.B("Buy as many as you can", () => Do(true), can ? "wide ghost" : "wide ghost off").name = "detail-buy-max";
         }
         static void Hero(VisualElement d, string icon)
         {
@@ -677,7 +696,7 @@ namespace LT
                             screenDirty = true;
                         },
                         can ? "wide" : "wide off");
-            b.RemoveFromClassList("nav");
+            b.name = "detail-learn";
             d.L(g.S.points == 1 ? "You have 1 point." : $"You have {g.S.points} points.", "foot");
         }
 
@@ -690,15 +709,8 @@ namespace LT
             var tabs = p.E("toolbar");
             void T(string id, string t)
             {
-                var b = tabs.B(t,
-                               () =>
-                               {
-                                   ltab = id;
-                                   lastName = null;
-                                   Open("ledger");
-                               },
-                               ltab == id ? "small" : "small ghost");
-                b.RemoveFromClassList("nav");
+                var b = tabs.B(t, () => SetLedgerTab(id), ltab == id ? "ledger-tab small first" : "ledger-tab small ghost");
+                b.name = "ledger-" + id;
             }
             T("stats", "Books");
             T("ach", $"Rap sheet  {s.done.Count}/{Content.Achievements.Count}");

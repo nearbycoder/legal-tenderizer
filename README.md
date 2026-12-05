@@ -23,6 +23,9 @@ The game shows the right buttons for a keyboard, an Xbox controller or a touch s
 | Upgrades | Tab | Y |
 | Knacks, ledger | Q, I | D-pad up, D-pad right |
 | Pause and settings | Esc | Menu |
+| Navigate menus, select, go back | Arrow keys, Enter, Esc | D-pad or left stick, A, B |
+
+In Upgrades and Knacks, move left from the first column to reach the categories. Press A to select one, then move right to browse its items.
 
 Hold jump to use the jetpack, once you own it. The game saves by itself.
 

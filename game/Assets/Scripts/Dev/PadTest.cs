@@ -25,11 +25,20 @@ namespace LT
             log = a[i + 1];
             File.WriteAllText(log, "");
             Game.NoSave = true;
+            Game.TestDir = Path.Combine(Application.temporaryCachePath, "lt-pad-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(Game.TestDir);
             Application.runInBackground = true;
             InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            In.Pick(Application.isMobilePlatform ? Device.Touch : Device.Keys);
             var g = new GameObject("PadTest");
             DontDestroyOnLoad(g);
             g.AddComponent<PadTest>();
+        }
+        // The simulator can forward a host controller after the first scene has loaded.
+        static void RemoveOtherPads(Gamepad keep = null)
+        {
+            for (int i = Gamepad.all.Count - 1; i >= 0; i--)
+                if (Gamepad.all[i] != keep) InputSystem.RemoveDevice(Gamepad.all[i]);
         }
         void Say(string s) => File.AppendAllText(log, s + "\n");
         void Check(string what, bool ok, string more = "")
@@ -53,11 +62,49 @@ namespace LT
             Send(new GamepadState());
             yield return W(.15f);
         }
-        IEnumerator Screen(string n, bool reading = false)
+        IEnumerator Stick(Vector2 direction)
+        {
+            Send(new GamepadState { leftStick = direction });
+            yield return W(.08f);
+            Send(new GamepadState());
+            yield return W(.15f);
+        }
+        IEnumerator Screen(string n)
         {
             yield return W(.45f);
             var (all, lost) = Ui.I.Audit();
-            Check($"{n}: {all} buttons, all reachable", (all > 0 || reading) && lost.Count == 0, string.Join(" | ", lost));
+            Check($"{n}: {all} buttons, all reachable", all > 0 && lost.Count == 0, string.Join(" | ", lost));
+        }
+        IEnumerator MoveTo(string name)
+        {
+            var ui = Ui.I;
+            for (int i = 0; i < 24 && !ui.Selected.StartsWith(name + ":"); i++)
+            {
+                var direction = ui.StepTo(name);
+                if (direction == Vector2Int.zero) break;
+                yield return Stick(direction);
+            }
+            Check("controller reaches " + name, ui.Selected.StartsWith(name + ":"), ui.Selected);
+        }
+        IEnumerator Categories(string book)
+        {
+            var ui = Ui.I;
+            yield return Press(GamepadButton.DpadLeft);
+            for (int c = 0; c < Ui.CatName.Length; c++)
+            {
+                if (c > 0) yield return c % 2 == 0 ? Stick(Vector2.down) : Press(GamepadButton.DpadDown);
+                string id = "category-" + c;
+                Check(book + " focuses " + Ui.CatName[c], ui.Selected.StartsWith(id + ":"), ui.Selected);
+                yield return Press(GamepadButton.A);
+                var category = ui.doc.rootVisualElement.Q(id);
+                Check(book + " opens " + Ui.CatName[c], category?.ClassListContains("on") == true &&
+                      ui.Selected.StartsWith(id + ":"), ui.Selected);
+                yield return Screen(book + " / " + Ui.CatName[c]);
+            }
+            yield return Stick(Vector2.right);
+            Check(book + " returns from the sidebar to its items", ui.Selected.StartsWith(book == "shop" ? "u-" : "k-"), ui.Selected);
+            yield return Trigger(true, .08f);
+            Check(book + " trigger wraps to Hands", ui.doc.rootVisualElement.Q("category-0")?.ClassListContains("on") == true);
         }
 
         IEnumerator Start()
@@ -65,10 +112,13 @@ namespace LT
             var ui = Ui.I;
             AudioListener.volume = 0;
             Application.targetFrameRate = 60;
-            Shot.UiOn(1920, 1080);
+            if (Application.isBatchMode) Shot.UiOn(UnityEngine.Screen.width, UnityEngine.Screen.height);
             yield return W(2.5f);
             ui = Ui.I;
-            Check("starts without a controller", In.Device == Device.Keys);
+            var defaultDevice = Application.isMobilePlatform ? Device.Touch : Device.Keys;
+            RemoveOtherPads();
+            yield return null;
+            Check("starts without a controller", In.Device == defaultDevice && Gamepad.all.Count == 0, In.Device.ToString());
             pad = InputSystem.AddDevice<Gamepad>();
             yield return W(.4f);
             Check("plugging one in switches the hints", In.Device == Device.Pad);
@@ -78,16 +128,18 @@ namespace LT
             yield return Press(GamepadButton.A);
             Check("down, then A opens settings", ui.screen == "settings", ui.screen);
             yield return Screen("settings");
-            float was = Settings.Sens, sound = Settings.Music;
-            for (int i = 0; i < 4; i++)
-            {
-                yield return Press(GamepadButton.DpadRight);
-                yield return Press(GamepadButton.DpadDown);
-            }
-            Check("right changes a setting", was != Settings.Sens || sound != Settings.Music, ui.Selected);
+            float sound = Settings.Music;
+            bool hadMusic = PlayerPrefs.HasKey("music");
+            yield return Press(GamepadButton.DpadDown);
+            yield return Press(sound < .99f ? GamepadButton.DpadRight : GamepadButton.DpadLeft);
+            Check("left/right changes the selected Music slider", Settings.Music != sound, ui.Selected);
+            if (hadMusic) Settings.Music = sound;
+            else PlayerPrefs.DeleteKey("music");
             yield return Press(GamepadButton.B);
             Check("B goes back", ui.screen == "menu", ui.screen);
-            ui.Open("about");
+            for (int i = 0; i < 5 && !ui.Selected.Contains("Credits"); i++) yield return Press(GamepadButton.DpadDown);
+            yield return Press(GamepadButton.A);
+            Check("A opens credits from the title menu", ui.screen == "about", ui.screen);
             yield return Screen("credits page");
             yield return Press(GamepadButton.B);
             Check("B goes back", ui.screen == "menu", ui.screen);
@@ -167,9 +219,19 @@ namespace LT
             Check("wallet stays in place through payouts and a level-up",
                   Game.I.S.level > level && walletHeight > 0 && maxHeightChange < .5f, $"height changed by {maxHeightChange:0.##}");
 
+            yield return Press(GamepadButton.Y);
+            yield return Press(GamepadButton.DpadLeft);
+            yield return Press(GamepadButton.DpadDown);
+            yield return Press(GamepadButton.A);
+            Check("a locked Pail sidebar entry keeps Hands open", ui.Selected.StartsWith("category-1:") &&
+                  ui.doc.rootVisualElement.Q("category-0")?.ClassListContains("on") == true, ui.Selected);
+            yield return Press(GamepadButton.B);
+
             // the menus in the game, with everything unlocked
             foreach (var u in Content.Upgrades)
                 for (int i = 0; i < u.max && u.TimeAt(i) < 112; i++) Game.I.S.up[u.index]++;
+            foreach (var u in Content.Upgrades)
+                if (u.cat == Cat.Hands && u.max > 1) Game.I.S.up[u.index] = 1;
             Game.I.S.Recalc();
             Game.I.S.money = 4e11;
             Game.I.S.points = 14;
@@ -188,36 +250,75 @@ namespace LT
 
             yield return Press(GamepadButton.Y);
             Check("Y opens the shop", ui.screen == "shop", ui.screen);
-            for (int c = 0; c < 9; c++)
-            {
-                ui.Pick(c);
-                ui.Open("shop");
-                yield return Screen("shop page " + c);
-            }
-            foreach (var u in Content.Upgrades) Game.I.S.up[u.index] = Mathf.Min(Game.I.S.up[u.index], u.max - 1);
+            Game.I.S.up[Content.U["grip"].index] = 0;
             Game.I.S.Recalc();
             Game.I.S.money = 1e30;
-            ui.Pick(0);
-            ui.Open("shop");
-            yield return W(.4f);
+            yield return Categories("shop");
             int had = Game.I.S.upgradesBought;
             yield return Press(GamepadButton.A);
             Check("A buys", Game.I.S.upgradesBought > had, ui.Selected);
-            yield return Press(GamepadButton.RightShoulder);
-            Check("RB turns the page", ui.screen == "knacks", ui.screen);
-            for (int c = 0; c < 9; c++)
-            {
-                ui.Pick(c);
-                ui.Open("knacks");
-                yield return Screen("knacks page " + c);
-            }
+            yield return MoveTo("auto");
+            yield return Press(GamepadButton.A);
+            Check("A enables automatic buying", ui.AutoBuy);
+            yield return Press(GamepadButton.A);
+            Check("A disables automatic buying", !ui.AutoBuy);
+            yield return MoveTo("max");
+            yield return Press(GamepadButton.A);
+            Check("Hide maxed filters the grid and keeps focus", ui.doc.rootVisualElement.Q("u-grip") == null &&
+                  ui.Selected.StartsWith("max:"), ui.Selected);
+            yield return MoveTo("u-quick");
+            yield return MoveTo("detail-buy");
+            had = Game.I.S.upgradesBought;
+            yield return Press(GamepadButton.A);
+            Check("detail Buy purchases once and keeps focus", Game.I.S.upgradesBought == had + 1 &&
+                  ui.Selected.StartsWith("detail-buy:"), ui.Selected);
+            yield return MoveTo("detail-buy-max");
+            had = Game.I.S.upgradesBought;
+            yield return Press(GamepadButton.A);
+            Check("detail Buy max buys the remaining levels and returns focus to the item",
+                  Game.I.S.upgradesBought > had && ui.Selected.StartsWith("u-"), ui.Selected);
+            yield return MoveTo("buy-all");
+            had = Game.I.S.upgradesBought;
+            yield return Press(GamepadButton.A);
+            Check("A on Buy everything purchases upgrades", Game.I.S.upgradesBought > had, ui.Selected);
+            yield return MoveTo("max");
+            yield return Press(GamepadButton.A);
+            Check("Show maxed restores the grid", ui.doc.rootVisualElement.Q("u-grip") != null);
+            yield return MoveTo("u-grip");
+            yield return Press(GamepadButton.DpadLeft);
+            yield return Press(GamepadButton.DpadUp);
+            yield return Press(GamepadButton.DpadRight);
+            yield return Press(GamepadButton.A);
+            Check("A opens Knacks from the header", ui.screen == "knacks" && ui.Selected.StartsWith("page-knacks:"), ui.Selected);
+            yield return Press(GamepadButton.LeftShoulder);
+            Check("LB turns back to Upgrades", ui.screen == "shop", ui.screen);
+            yield return Press(GamepadButton.B);
+            yield return Press(GamepadButton.DpadUp);
+            yield return Categories("knacks");
+            int learned = Game.I.S.knacksLearned;
+            yield return Press(GamepadButton.A);
+            Check("A learns the selected knack", Game.I.S.knacksLearned > learned, ui.Selected);
+            yield return MoveTo("k-0.2.0");
+            yield return MoveTo("detail-learn");
+            learned = Game.I.S.knacksLearned;
+            yield return Press(GamepadButton.A);
+            Check("A learns from the detail panel", Game.I.S.knacksLearned == learned + 1 &&
+                  ui.Selected.StartsWith("detail-learn:"), ui.Selected);
+            yield return Press(GamepadButton.DpadLeft);
+            Check("Left returns to the same knack", ui.Selected.StartsWith("k-0.2.0:"), ui.Selected);
             yield return Press(GamepadButton.RightShoulder);
             Check("RB turns the page", ui.screen == "ledger", ui.screen);
             foreach (var t in new[] { "stats", "ach", "finds" })
             {
-                ui.PickTab(t);
-                ui.Open("ledger");
-                yield return Screen("ledger " + t, true);
+                if (t != "stats") yield return Stick(Vector2.right);
+                yield return Press(GamepadButton.A);
+                Check("A selects the ledger tab " + t, ui.Tab == t && ui.Selected.StartsWith("ledger-" + t + ":"), ui.Selected);
+                yield return Screen("ledger " + t);
+                if (t == "ach")
+                {
+                    yield return Press(GamepadButton.DpadDown);
+                    Check("D-pad scrolls the rap sheet", ui.doc.rootVisualElement.Q<ScrollView>()?.scrollOffset.y > 0);
+                }
             }
             yield return Trigger(true, .06f);
             Check("RT changes the ledger page", ui.Tab == "stats", ui.Tab);
@@ -228,23 +329,30 @@ namespace LT
             yield return Press(GamepadButton.B);
             yield return Press(GamepadButton.DpadRight);
             Check("right opens the ledger", ui.screen == "ledger", ui.screen);
-            yield return Press(GamepadButton.B);
+            yield return MoveTo("close-book");
+            yield return Press(GamepadButton.A);
+            Check("A on the book's Close button resumes play", ui.screen == null);
             yield return Press(GamepadButton.Start);
             Check("Menu pauses", ui.screen == "pause" && Time.timeScale == 0, ui.screen);
             yield return Screen("pause");
-            foreach (var s in new[] { "settings", "hats", "credits" })
-            {
-                ui.Open(s);
-                yield return Screen(s);
-            }
-            ui.Open("pause");
-            yield return W(.4f);
+            yield return Press(GamepadButton.DpadDown);
+            yield return Press(GamepadButton.A);
+            Check("A opens the wardrobe from pause", ui.screen == "hats", ui.screen);
+            yield return Screen("wardrobe");
+            yield return Stick(Vector2.right);
+            var hat = ui.Selected.Split(':')[0];
+            yield return Press(GamepadButton.A);
+            Check("A equips the focused hat", hat == "h-" + Game.I.S.hat && ui.Selected.StartsWith(hat + ":"), ui.Selected);
+            yield return Press(GamepadButton.B);
+            yield return Press(GamepadButton.DpadDown);
+            yield return Press(GamepadButton.DpadDown);
+            yield return Press(GamepadButton.A);
+            Check("A opens Settings from pause", ui.screen == "settings", ui.screen);
+            yield return Press(GamepadButton.B);
             yield return Press(GamepadButton.Start);
             Check("Menu resumes", ui.screen == null && Time.timeScale == 1, ui.screen);
 
             // saving, and coming back
-            Game.TestDir = Path.Combine(Application.temporaryCachePath, "padtest");
-            Directory.CreateDirectory(Game.TestDir);
             Game.NoSave = false;
             var g = Game.I;
             g.S.money = 12345;
@@ -269,14 +377,33 @@ namespace LT
                   left + " then " + Pile.I.Remaining);
             Check("you are where you were", Vector3.Distance(spot, pl.transform.position) < 2,
                   spot + " then " + pl.transform.position);
-            Directory.Delete(Game.TestDir, true);
-            Game.NoSave = true;
-            Game.TestDir = null;
-
             // pulling the plug
+            RemoveOtherPads(pad);
             InputSystem.RemoveDevice(pad);
             yield return W(.4f);
-            Check("unplugging pauses the game", ui.screen == "pause" && In.Device == Device.Keys, ui.screen + " " + In.Device);
+            Check("unplugging pauses the game", ui.screen == "pause" && In.Device == defaultDevice, ui.screen + " " + In.Device);
+            pad = InputSystem.AddDevice<Gamepad>();
+            yield return W(.4f);
+            for (int i = 0; i < 6 && !ui.Selected.Contains("Save and quit"); i++) yield return Press(GamepadButton.DpadDown);
+            yield return Press(GamepadButton.A);
+            yield return W(.6f);
+            ui = Ui.I;
+            Check("Save and quit returns to Continue", ui.screen == "menu" && ui.Selected.Contains("Continue"), ui.Selected);
+            yield return Screen("title with a saved heist");
+            yield return Press(GamepadButton.DpadDown);
+            yield return Press(GamepadButton.A);
+            Check("New heist opens confirmation", ui.screen == "sure", ui.screen);
+            yield return Screen("new heist confirmation");
+            yield return Press(GamepadButton.A);
+            Check("Never mind preserves the heist", ui.screen == "menu" && Game.HasSave);
+            ui.Open("credits");
+            yield return Screen("ending credits");
+            yield return Press(GamepadButton.A);
+            yield return W(.6f);
+            Check("ending credits return to the title", Ui.I.screen == "menu" && !Game.HasSave);
+            Game.NoSave = true;
+            Directory.Delete(Game.TestDir, true);
+            Game.TestDir = null;
             // a slow machine settles on a lower quality, and a 30 fps screen keeps the full one
             AutoQuality.Forget();
             for (int i = 0; i < 20; i++) AutoQuality.Judge(.034f * AutoQuality.Pixels);

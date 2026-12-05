@@ -1,5 +1,5 @@
+using System.Collections.Generic;
 using System.Linq;
-using System.Runtime.CompilerServices;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -12,16 +12,16 @@ namespace LT
         VisualElement at, ring, hints;
         Rect ringAt;
         string hintsFor;
-        readonly ConditionalWeakTable<VisualElement, VisualElement> places =
-            new ConditionalWeakTable<VisualElement, VisualElement>();
-        static bool Usable(VisualElement e) => e.resolvedStyle.display != DisplayStyle.None
-                                               && e.resolvedStyle.visibility == Visibility.Visible && e.worldBound.width > 0;
+        static bool Usable(VisualElement e) => e.enabledInHierarchy && e.resolvedStyle.display != DisplayStyle.None &&
+                                               e.resolvedStyle.visibility == Visibility.Visible &&
+                                               e.worldBound.width > 0 && e.worldBound.height > 0;
 
         void Focus(VisualElement e)
         {
             at?.RemoveFromClassList("focus");
             at = e;
             if (e == null) return;
+            lastName = e.name;
             e.AddToClassList("focus");
             for (var p = e.parent; p != null; p = p.parent)
                 if (p is ScrollView v)
@@ -38,15 +38,28 @@ namespace LT
                 .ForEach(e =>
                          {
                              if (!Usable(e)) return;
-                             if (lastName != null && e.name == lastName) keep = e;
+                             if (!string.IsNullOrEmpty(lastName) && e.name == lastName) keep = e;
                              if (e.ClassListContains("first")) on ??= e;
                              first ??= e;
                          });
+            if (keep == null && lastName?.StartsWith("detail-") == true) keep = CurrentItem();
             return keep ?? on ?? first;
         }
+        VisualElement CurrentItem() => screen == "shop" && sel != null        ? layer.Q("u-" + sel.id)
+                                       : screen == "knacks" && ksel != null ? layer.Q("k-" + ksel.id)
+                                                                             : null;
         /// The button a push in this direction moves to.
         VisualElement Toward(VisualElement from, Vector2Int d)
         {
+            if (d == Vector2Int.left && from.parent.ClassListContains("detail")) return CurrentItem();
+            if (from.ClassListContains("cat"))
+            {
+                if (d == Vector2Int.right) return CurrentItem() ?? layer.Q("buy-all");
+                if (d == Vector2Int.left) return null;
+                int row = from.parent.IndexOf(from) - d.y;
+                if (row >= 0 && row < from.parent.childCount) return from.parent[row];
+                if (d == Vector2Int.down) return null;
+            }
             Vector2 c = from.worldBound.center, dir = new Vector2(d.x, -d.y);
             VisualElement best = null;
             float score = 1e9f;
@@ -67,35 +80,47 @@ namespace LT
                                  best = e;
                              }
                          });
+            if (d == Vector2Int.left &&
+                (from.ClassListContains("card") && best?.ClassListContains("card") != true ||
+                 from.ClassListContains("node") && best?.ClassListContains("node") != true))
+                return layer.Q("category-" + (screen == "shop" ? cat : kcat));
             return best;
         }
-        /// For the controller test: how many buttons this screen has, and the ones that no series of pushes can reach.
-        public (int all, System.Collections.Generic.List<string> lost) Audit()
+        static readonly Vector2Int[] Directions = { Vector2Int.up, Vector2Int.down, Vector2Int.left, Vector2Int.right };
+        // The controller test uses these routes to send real presses through each panel.
+        Dictionary<VisualElement, Vector2Int> Routes(VisualElement start)
         {
-            var left = new System.Collections.Generic.HashSet<VisualElement>();
-            layer.Query(null, "nav")
-                .ForEach(e =>
-                         {
-                             if (Usable(e)) left.Add(e);
-                         });
-            int all = left.Count;
-            var go = new System.Collections.Generic.Queue<VisualElement>();
-            var first = First();
-            if (first != null)
-            {
-                go.Enqueue(first);
-                left.Remove(first);
-            }
+            var steps = new Dictionary<VisualElement, Vector2Int>();
+            if (start == null) return steps;
+            var go = new Queue<VisualElement>();
+            go.Enqueue(start);
+            steps.Add(start, Vector2Int.zero);
             while (go.Count > 0)
             {
                 var e = go.Dequeue();
-                foreach (var d in new[] { Vector2Int.up, Vector2Int.down, Vector2Int.left, Vector2Int.right })
-                    if ((d.x == 0 || (e.userData as Nav)?.adjust == null) && Toward(e, d) is VisualElement n && left.Remove(n))
-                        go.Enqueue(n);
+                foreach (var d in Directions)
+                {
+                    if (d.x != 0 && (e.userData as Nav)?.adjust != null || d.y < 0 && e.ClassListContains("ledger-tab")) continue;
+                    var n = Toward(e, d);
+                    if (n != null && steps.TryAdd(n, e == start ? d : steps[e])) go.Enqueue(n);
+                }
             }
-            var lost = new System.Collections.Generic.List<string>();
-            foreach (var e in left) lost.Add((e.name ?? "") + ":" + (e.Q<Label>()?.text ?? e.GetClasses().FirstOrDefault()));
-            return (all, lost);
+            return steps;
+        }
+        internal Vector2Int StepTo(string name) =>
+            layer.Q(name) is VisualElement e && Routes(at).TryGetValue(e, out var step) ? step : Vector2Int.zero;
+        public (int all, List<string> lost) Audit()
+        {
+            var routes = Routes(First());
+            var lost = new List<string>();
+            int count = 0;
+            layer.Query<VisualElement>().ForEach(e =>
+            {
+                if (!(e.userData is Nav) || !Usable(e)) return;
+                count++;
+                if (!routes.ContainsKey(e)) lost.Add(e.name + ":" + e.Q<Label>()?.text);
+            });
+            return (count, lost);
         }
         public string Selected => at == null ? "nothing" : (at.name ?? "") + ":" + (at.Q<Label>()?.text ?? "");
         /// Screens rebuild themselves when they change, so the selection is remembered by name.
@@ -110,33 +135,26 @@ namespace LT
                 Ring();
                 return;
             }
-            if (at != null && (at.panel == null || !layer.Contains(at)))
-            {
-                at = null;
-            }
-            if (at == null)
-            {
-                Focus(First());
-                Ring();
-                if (at != null && (!In.ByKeys || !In.Submit)) return;
-            }
-            var nav = at?.userData as Nav;
+            if (at != null && (at.panel == null || !layer.Contains(at) || !Usable(at))) at = null;
+            bool entering = at == null;
+            if (entering) Focus(First());
             var d = In.Nav;
-            // pages that are only for reading scroll instead
-            if (at == null)
-            {
-                if (d.y != 0 && layer.Q<ScrollView>() is ScrollView page) page.scrollOffset -= new Vector2(0, d.y * 160);
-            }
+            // D-pad Up and Right also open books during play. Consume that first push before moving the new focus.
+            if (entering) d = Vector2Int.zero;
+            var nav = at?.userData as Nav;
+            if (screen == "ledger" && at?.ClassListContains("ledger-tab") == true && d.y != 0 &&
+                layer.Q<ScrollView>() is ScrollView page && (d.y < 0 || page.scrollOffset.y > 0))
+                page.scrollOffset -= new Vector2(0, d.y * 160);
             else if (d.x != 0 && nav?.adjust != null)
                 nav.adjust(d.x);
-            else if (d != Vector2Int.zero && Toward(at, d) is VisualElement to)
+            else if (at != null && d != Vector2Int.zero && Toward(at, d) is VisualElement to)
             {
                 Focus(to);
-                lastName = to.name;
                 Sfx.Play("hover", .35f);
             }
             if (Mathf.Abs(In.Reel) > .2f && layer.Q<ScrollView>() is ScrollView sv)
                 sv.scrollOffset -= new Vector2(0, In.Reel * 1500 * Time.unscaledDeltaTime);
+            nav = at?.userData as Nav;
             if (In.Submit)
                 nav?.act?.Invoke();
             else if (In.Many)
@@ -172,8 +190,10 @@ namespace LT
         {
             hints ??= root.E("hints");
             string k = In.Device == Device.Pad ? screen : null;
-            if (k == hintsFor) return;
-            hintsFor = k;
+            bool card = at?.ClassListContains("card") == true, node = at?.ClassListContains("node") == true;
+            string key = k == null ? null : card ? k + "-card" : node ? k + "-node" : k;
+            if (key == hintsFor) return;
+            hintsFor = key;
             hints.Clear();
             hints.Show(k != null);
             if (k == null) return;
@@ -183,11 +203,9 @@ namespace LT
                 hints.L(t, "h");
             }
             bool shop = k == "shop", kn = k == "knacks";
-            if (k == "ledger")
-                H("[SCROLL]", "Scroll");
-            else
-                H("[OK]", shop ? "Buy" : kn ? "Learn" : "Select");
-            if (shop || kn) H("[MANY]", shop ? "Buy max" : "Learn max");
+            H("[OK]", card ? "Buy" : node ? "Learn" : "Select");
+            if (k == "ledger") H("[SCROLL]", "Scroll");
+            if (card || node) H("[MANY]", card ? "Buy max" : "Learn max");
             if (shop) H("[ALL]", "Buy everything");
             if (shop || kn || k == "ledger")
             {
