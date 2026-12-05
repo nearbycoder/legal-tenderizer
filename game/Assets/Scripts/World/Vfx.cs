@@ -57,6 +57,7 @@ namespace LT
             add = M(star, 1, 3.2f, 0);
             soft = M(dot, .1f, 1, 1.5f);
             conf = M(Texture2D.whiteTexture, 0, 1.15f, 0);
+            conf.SetFloat("_Near", 1.5f); // Paper in your face would hide the whole screen.
             spark = Make("Spark", add,
                          s =>
                          { s.gravityModifier = .35f; },
