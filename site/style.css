@@ -1,0 +1,97 @@
+/* The page is the vault. Gus is at the top, the five floors go down from him, and each is narrower than the last. */
+@font-face { font-family: Londrina; src: url(fonts/LondrinaSolid.woff2) format("woff2"); font-weight: 900; font-display: swap; }
+@font-face { font-family: Cabin; src: url(fonts/Cabin.woff2) format("woff2"); font-weight: 400 700; font-display: swap; }
+:root {
+  --plum: #2b0f2f; --rock: #180719; --cream: #fff0cf; --ink: #3a1226; --red: #d93a3a; --red-d: #8c1723; --brass: #e8a83a; --brass-d: #9a5c14; --cash: #a6dd62;
+  --edge: max(20px, calc((100vw - 1240px) / 2));
+}
+* { box-sizing: border-box; min-width: 0; }
+html { scroll-behavior: smooth; background: var(--rock); }
+body { margin: 0; font: 600 19px/1.5 Cabin, system-ui, sans-serif; color: var(--cream); overflow-x: clip; }
+h1, h2, h3, p, ul { margin: 0; padding: 0; }
+p { text-wrap: pretty; }
+h2, h3 { font: 900 clamp(38px, 4.6vw, 64px)/.98 Londrina, system-ui, sans-serif; text-wrap: balance; }
+h3 { font-size: 34px; }
+a { color: inherit; text-underline-offset: 3px; }
+img, video { display: block; max-width: 100%; }
+:focus-visible { outline: 3px solid var(--brass); outline-offset: 3px; border-radius: 8px; }
+
+.btn { display: inline-block; border: 0; cursor: pointer; text-decoration: none; text-align: center; white-space: nowrap; font: 900 26px/1 Londrina, system-ui, sans-serif; letter-spacing: .01em; color: #fff; padding: 16px 26px 18px; border-radius: 99px;
+       background: var(--red); box-shadow: inset 0 2px 0 #ff9a8a, 0 5px 0 var(--red-d); transition: transform .12s, box-shadow .12s, background .12s; }
+.btn:hover { background: #ee4b46; }
+.btn:active { transform: translateY(4px); box-shadow: inset 0 2px 0 #ff9a8a, 0 1px 0 var(--red-d); }
+.btn.quiet { background: var(--cream); color: var(--ink); box-shadow: inset 0 2px 0 #fff, 0 5px 0 #c08f4c; }
+.btn.quiet:hover { background: #fff; }
+.btn.quiet:active { box-shadow: inset 0 2px 0 #fff, 0 1px 0 #c08f4c; }
+.go { display: flex; flex-wrap: wrap; gap: 14px; }
+
+/* Gus, behind the bank's counter */
+.hero { height: max(620px, 100svh); display: flex; flex-direction: column; }
+.stage { position: relative; flex: 1; overflow: clip; background: #12070f; }
+.stage > video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 82%; }
+.stage::before { content: ""; position: absolute; z-index: 1; inset: 0 0 45%; background: linear-gradient(rgb(24 7 25 / .82), rgb(24 7 25 / .35) 60%, transparent); }
+nav { position: relative; z-index: 3; display: flex; justify-content: center; gap: clamp(15px, 3vw, 44px); padding: 16px 12px 0; font-weight: 700; font-size: clamp(15px, 1.4vw, 19px); }
+nav a { text-decoration: none; padding: 6px 0; }
+nav a:hover { text-decoration: underline; }
+h1 { position: relative; z-index: 2; }
+h1 img { width: min(620px, 86vw, 60svh); height: auto; margin: 6px auto 0; filter: drop-shadow(0 14px 22px rgb(12 2 14 / .6)); }
+#cash { position: absolute; z-index: 2; inset: auto 0 0; height: 0; }
+.bundle { position: absolute; bottom: 0; width: var(--w); height: calc(var(--w) * .5); translate: -50% 0; cursor: grab; touch-action: manipulation; background: center / contain no-repeat; filter: drop-shadow(0 6px 5px rgb(12 2 14 / .5)); transition: scale .15s; }
+.bundle:hover { scale: 1.07; }
+.bundle.gone { visibility: hidden; }
+.bundle.new { animation: land .45s cubic-bezier(.3, 1.5, .5, 1); }
+@keyframes land { from { transform: translateY(-90px); opacity: 0; } }
+.flying { position: fixed; z-index: 20; left: 0; top: 0; pointer-events: none; background: center / contain no-repeat; }
+.shred { position: fixed; z-index: 19; left: 0; top: 0; width: 7px; height: 34px; border-radius: 1px; pointer-events: none; }
+.counter { position: relative; z-index: 4; display: flex; align-items: center; justify-content: space-between; gap: 18px 40px; padding: 24px var(--edge) 28px; background: linear-gradient(#5d2420, #3b1219); border-top: 12px solid var(--brass); box-shadow: inset 0 5px 0 #240a12, inset 0 -1px 0 #240a12; }
+.counter::before { content: ""; position: absolute; inset: -12px 0 auto; height: 4px; background: #ffdf94; }
+.counter p { font-size: clamp(20px, 1.9vw, 27px); line-height: 1.28; max-width: 22em; text-wrap: balance; }
+
+.trailer { padding: clamp(30px, 4vw, 54px) var(--edge) clamp(56px, 7vw, 100px); background: linear-gradient(var(--plum), var(--rock)); text-align: center; }
+.trailer b { font: 900 1.7em/1 Londrina; color: var(--cash); font-variant-numeric: tabular-nums; vertical-align: -.07em; margin-right: .15em; }
+.trailer video { width: min(100%, 80svh * 16 / 9); margin: clamp(20px, 3vw, 36px) auto 0; aspect-ratio: 16 / 9; border-radius: 10px; background: #000; border: 5px solid var(--brass); }
+
+/* the vault, floor by floor */
+.floor { position: relative; margin-inline: calc(var(--i) * 3.4vw); color: var(--on, var(--cream)); background: var(--wall) 50% 0 / auto 250px repeat-x, var(--deck);
+  display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: 0 clamp(24px, 3.4vw, 52px); padding: 112px clamp(20px, 4vw, 64px) clamp(40px, 5vw, 70px); }
+.floor:nth-child(even) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.65fr); }
+.floor:nth-child(even) video { order: 2; }
+.floor video { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 10px; border: 5px solid var(--brass); background: #000; }
+.floor div { padding-top: 168px; }
+.floor div p { margin-top: 12px; font-size: clamp(19px, 1.6vw, 23px); line-height: 1.4; max-width: 24em; }
+.sign { position: absolute; top: 24px; left: 50%; translate: -50%; white-space: nowrap; font: 900 34px/1 Londrina; letter-spacing: .04em; color: #ffd75e; background: #221018; padding: 13px 26px 15px; border-radius: 12px; border: 5px dotted #ffe9ae; outline: 4px solid var(--brass-d); box-shadow: 0 8px 14px rgb(0 0 0 / .35); }
+
+/* what is behind the door: a very bright light, and the game */
+.play { padding: clamp(60px, 8vw, 110px) var(--edge); text-align: center; color: var(--ink); background: radial-gradient(90% 70% at 50% 0, #fff, var(--cream) 55%, #ffd98a); }
+.play h2 { font-size: clamp(46px, 7vw, 96px); }
+.play p { max-width: 40em; margin: auto; }
+.screen { position: relative; aspect-ratio: 16 / 9; width: min(100%, 84svh * 16 / 9); margin: clamp(20px, 3vw, 36px) auto 22px; border-radius: 10px; overflow: clip; background: var(--plum); display: grid; place-items: center; border: 5px solid var(--brass-d); }
+.screen img, .screen iframe { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border: 0; }
+.screen .btn { position: relative; font-size: 34px; padding: 20px 38px 23px; }
+.full { margin-bottom: 20px; }
+
+.get { padding: clamp(56px, 7vw, 100px) var(--edge); background: #1f4a3a; }
+.get > p { margin: 10px 0 clamp(24px, 3vw, 40px); font-size: 21px; max-width: 34em; }
+.get ul { list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(26px, 4vw, 60px); }
+.get li { border-top: 5px solid #3d7a60; padding-top: 20px; }
+.get li.mine { border-color: var(--brass); }
+.get li .btn { margin: 16px 0 20px; }
+.get li:not(.mine) .btn { background: #123127; box-shadow: inset 0 2px 0 #4d8a70, 0 5px 0 #081a14; }
+.get li p { font-size: 17px; }
+
+.open { background: var(--plum); padding: clamp(44px, 6vw, 80px) var(--edge); display: flex; align-items: center; gap: clamp(24px, 5vw, 80px); }
+.open img { width: clamp(150px, 24vw, 320px); height: auto; flex: none; }
+.open p { max-width: 32em; margin: 14px 0 24px; font-size: 21px; }
+footer { padding: 24px var(--edge) 32px; font-size: 16px; }
+
+@media (max-width: 860px) {
+  .counter { flex-direction: column; text-align: center; padding-block: 18px 24px; } .counter .go { justify-content: center; }
+  .floor, .floor:nth-child(even) { margin-inline: calc(var(--i) * 1.6vw); grid-template-columns: minmax(0, 1fr); background-size: auto 190px, auto; padding: 96px 18px 34px; }
+  .floor:nth-child(even) video { order: 0; } .floor div { padding-top: 18px; } .sign { font-size: 28px; top: 18px; padding: 11px 20px 13px; }
+  .get ul { grid-template-columns: 1fr; } .screen { aspect-ratio: 4 / 3; width: 100%; }
+}
+@media (max-width: 560px) {
+  .btn { font-size: 23px; padding: 14px 20px 16px; } .open { flex-direction: column; text-align: center; } .open .go { justify-content: center; }
+  .go { gap: 12px; } .screen .btn { font-size: 28px; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .bundle.new { animation: none; } .btn, .bundle { transition: none; } }

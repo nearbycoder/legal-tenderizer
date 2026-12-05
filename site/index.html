@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Legal Tenderizer: a free game about shredding stolen cash</title>
+<meta name="description" content="You stole a billion bundles of cash and every bill is numbered. Feed the lot to Gus. A free, open-source game for Windows, Mac, Linux and your browser.">
+<meta name="theme-color" content="#2b0f2f">
+<meta property="og:title" content="Legal Tenderizer">
+<meta property="og:description" content="You stole a billion bundles of cash and every bill is numbered. Shred the lot. Free for everyone.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://nearbycoder.github.io/legal-tenderizer/">
+<meta property="og:image" content="https://nearbycoder.github.io/legal-tenderizer/img/card.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="img/icon.png">
+<link rel="apple-touch-icon" href="img/icon.png">
+<link rel="preload" href="fonts/LondrinaSolid.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="hero">
+  <div class="stage" id="stage">
+    <video id="gus" src="media/gus.mp4" poster="media/gus.jpg" autoplay muted loop playsinline aria-hidden="true"></video>
+    <nav><a href="#trailer">Trailer</a><a href="#floors">Game</a><a href="#download">Download</a><a href="https://github.com/nearbycoder/legal-tenderizer">GitHub</a><a href="https://buymeacoffee.com/nearbycoder">Coffee</a></nav>
+    <h1><img src="img/logo.webp" width="1300" height="643" alt="Legal Tenderizer"></h1>
+    <div id="cash" aria-hidden="true"></div>
+  </div>
+  <div class="counter">
+    <p>You stole a billion bundles of cash. Every bill is numbered. Shred the lot.</p>
+    <div class="go"><a class="btn" href="#play">Play in your browser</a><a class="btn quiet" id="get" href="#download">Download it free</a></div>
+  </div>
+</header>
+
+<main>
+<section class="trailer" id="trailer">
+  <p><b id="left">1,000,000,000</b> <span id="say">bundles to go. Throw Gus one.</span></p>
+  <video controls preload="none" playsinline poster="media/trailer.jpg" src="trailer.mp4">
+    <track kind="captions" srclang="en" label="English" src="media/trailer.vtt">
+  </video>
+</section>
+
+<div class="pit" id="floors">
+  <section class="floor" style="--i:0;--wall:url(img/wall0.webp);--deck:#5a2a23">
+    <p class="sign">Petty Cash</p>
+    <video data-src="media/petty.mp4" poster="media/petty.jpg" muted loop playsinline preload="none"></video>
+    <div><h2>Start with two paws</h2><p>Grab bundles and feed them to Gus. He pays you for it, so buy something faster than paws.</p></div>
+  </section>
+  <section class="floor" style="--i:1;--wall:url(img/wall1.webp);--deck:#d79aa0;--on:#3a1226">
+    <p class="sign">Savings</p>
+    <video data-src="media/savings.mp4" poster="media/savings.jpg" muted loop playsinline preload="none"></video>
+    <div><h2>Bring a shovel</h2><p>There are more than 80 upgrades, including a pail, a jetpack and several hats.</p></div>
+  </section>
+  <section class="floor" style="--i:2;--wall:url(img/wall2.webp);--deck:#8d1f2c">
+    <p class="sign">Bonds</p>
+    <video data-src="media/bonds.mp4" poster="media/bonds.jpg" muted loop playsinline preload="none"></video>
+    <div><h2>Bring a vacuum</h2><p>The Le Suck 3000 makes a vortex. For money.</p></div>
+  </section>
+  <section class="floor" style="--i:3;--wall:url(img/wall3.webp);--deck:#1d5c4c">
+    <p class="sign">Offshore</p>
+    <video data-src="media/offshore.mp4" poster="media/offshore.jpg" muted loop playsinline preload="none"></video>
+    <div><h2>Bring some birds</h2><p>Robot magpies steal the cash for you while you dig for treasure.</p></div>
+  </section>
+  <section class="floor" style="--i:4;--wall:url(img/wall4.webp);--deck:#f0cd1e;--on:#3a1226">
+    <p class="sign">The Foundation</p>
+    <video data-src="media/door.mp4" poster="media/door.jpg" muted loop playsinline preload="none"></video>
+    <div><h2>Open the round door</h2><p>Nobody knows what is behind it. Nickel thinks it’s more money.</p></div>
+  </section>
+</div>
+
+<section class="play" id="play">
+  <h2>Play it right here</h2>
+  <div class="screen" id="screen">
+    <img src="media/play.jpg" alt="The first moments of the game, with Gus waiting to be fed" loading="lazy">
+    <button class="btn" id="start">Play now</button>
+  </div>
+  <p>It’s a 50 MB download, and your game is saved in this browser. Use a mouse and keyboard, a controller, or touch. <a href="play/">Open it in its own tab</a></p>
+</section>
+
+<section class="get" id="download">
+  <h2>Download it free</h2>
+  <p>No ads, no account and nothing to buy. The desktop version looks sharper and runs faster.</p>
+  <ul>
+    <li data-os="windows"><h3>Windows</h3><a class="btn" href="https://github.com/nearbycoder/legal-tenderizer/releases/latest/download/LegalTenderizer-Windows.zip">Download for Windows</a>
+      <p>Unzip it and open Legal Tenderizer. If Windows warns you, choose <b>More info</b>, then <b>Run anyway</b>.</p></li>
+    <li data-os="mac"><h3>Mac</h3><a class="btn" href="https://github.com/nearbycoder/legal-tenderizer/releases/latest/download/LegalTenderizer-Mac.dmg">Download for Mac</a>
+      <p>For Apple silicon and Intel. Open the disk image and feed the game to Gus. If your Mac won’t open it the first time, go to <b>System Settings</b>, then <b>Privacy &amp; Security</b>, and choose <b>Open Anyway</b>.</p></li>
+    <li data-os="linux"><h3>Linux</h3><a class="btn" href="https://github.com/nearbycoder/legal-tenderizer/releases/latest/download/LegalTenderizer-Linux.tar.gz">Download for Linux</a>
+      <p>Unpack it and run <code>LegalTenderizer.x86_64</code>.</p></li>
+  </ul>
+</section>
+
+<section class="open">
+  <img src="img/nickel.webp" width="420" height="420" alt="" loading="lazy">
+  <div><h2>Steal the source code too</h2>
+  <p>It’s all open source. The models are Python scripts that Blender builds, so you can make your own vault.</p>
+  <div class="go"><a class="btn" href="https://github.com/nearbycoder/legal-tenderizer">See how it’s made</a><a class="btn quiet" href="https://buymeacoffee.com/nearbycoder">Buy me a coffee</a></div></div>
+</section>
+</main>
+
+<footer><p>A tribute to <i>Shred a Billion</i>, made with Unity and Blender. Not connected to the makers of that game.</p></footer>
+<script src="app.js"></script>
+</body>
+</html>
