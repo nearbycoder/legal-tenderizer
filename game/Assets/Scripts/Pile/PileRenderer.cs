@@ -31,6 +31,7 @@ namespace LT
         }
         // Close up, then four steps of fewer and bigger bundles. The last band only casts shadows.
         readonly Band[] bands = new Band[6];
+        float[] reach = { 8, 17, 29, 43 };
         readonly int[][] lists = new int [6][];
         readonly MaterialPropertyBlock[] props = new MaterialPropertyBlock[6];
         readonly RenderBuffer[] targets = new RenderBuffer[2];
@@ -65,12 +66,27 @@ namespace LT
             listData = new NativeArray<float>(ListW * ListH, Allocator.Persistent);
             extent = new NativeArray<float3>(Patches, Allocator.Persistent);
 
-            Set(0, 6, 1, lod0);
-            Set(1, 6, 1, lod1);
-            Set(2, 5, 1.06f, lod1);
-            Set(3, 4, 1.2f, lod1);
-            Set(4, 3, 1.42f, lod1);
-            Set(5, 5, 1.05f, lod1);
+            if (Lite.On)
+            {
+                // A bundle ten steps away is a few dots on a phone, so it can be bigger and have fewer neighbours.
+                Set(0, 5, 1.06f, lod0);
+                Set(1, 5, 1.06f, lod1);
+                Set(2, 4, 1.2f, lod1);
+                Set(3, 3, 1.42f, lod1);
+                Set(4, 1, 2.5f, lod1);
+                Set(5, 3, 1.42f, lod1);
+                reach = new[] { 1.2f, 8, 15, 26 };
+                shadowDist = 8;
+            }
+            else
+            {
+                Set(0, 6, 1, lod0);
+                Set(1, 6, 1, lod1);
+                Set(2, 5, 1.06f, lod1);
+                Set(3, 4, 1.2f, lod1);
+                Set(4, 3, 1.42f, lod1);
+                Set(5, 5, 1.05f, lod1);
+            }
             for (int i = 0; i < bands.Length; i++)
             {
                 lists[i] = new int[Patches];
@@ -131,6 +147,19 @@ namespace LT
                 if (t) t.Release();
             if (list) Destroy(list);
             if (poser) Destroy(poser);
+        }
+
+        /// For the benchmark.
+        public string Report()
+        {
+            string s = "bundles";
+            long v = 0;
+            foreach (var b in bands)
+            {
+                s += $" {b.count * P * P * b.bundles / 1000}k";
+                v += (long)b.count * P * P * b.bundles * b.mesh.GetIndexCount(0) / 3;
+            }
+            return $"{s}, {v / 1000}k triangles";
         }
 
         void LateUpdate()
@@ -203,7 +232,7 @@ namespace LT
                 if (d < shadowDist) Put(5, i);
                 if (!GeometryUtility.TestPlanesAABB(planes, box)) continue;
                 float far = d / detail;
-                Put(d < 8 ? 0 : far < 17 ? 1 : far < 29 ? 2 : far < 43 ? 3 : 4, i);
+                Put(d < reach[0] ? 0 : far < reach[1] ? 1 : far < reach[2] ? 2 : far < reach[3] ? 3 : 4, i);
             }
             int at = 0;
             for (int b = 0; b < bands.Length; b++)

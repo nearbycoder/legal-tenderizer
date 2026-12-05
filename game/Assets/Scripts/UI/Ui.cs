@@ -114,7 +114,7 @@ namespace LT
             var ps = doc.panelSettings;
             var rt = ps.targetTexture;
             float w = rt ? rt.width : Screen.width, h = rt ? rt.height : Screen.height;
-            bool phone = In.Device == Device.Touch && (Small ?? (Screen.dpi > 0 && h / Screen.dpi < 4.6f));
+            bool phone = In.Device == Device.Touch && (Small ?? (Screen.dpi > 0 && Mathf.Min(w, h) / Screen.dpi < 4.6f));
             float k = Mathf.Clamp(Settings.Ui, .8f, 1.3f) * (phone ? 1.34f : 1);
             var safe = rt ? new Rect(0, 0, w, h) : Screen.safeArea;
             var now = new Vector4(w, h, k, safe.x + safe.width * 7);

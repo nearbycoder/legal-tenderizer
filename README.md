@@ -55,6 +55,16 @@ Push a tag such as `v1.1` and GitHub builds every version into a draft release. 
 - `UNITY_LICENSE`: the text inside your `Unity_lic.ulf` file. The [GameCI guide](https://game.ci/docs/github/activation) shows how to get one for free.
 - `UNITY_EMAIL` and `UNITY_PASSWORD`: your Unity account.
 
+### iPhone and iPad
+
+**Legal Tenderizer > Build > iPhone and iPad** makes an Xcode project in `Builds/iOS`. From the command line, set `LT_TEAM` to your Apple team ID and `LT_BUILD` to a new build number first:
+
+```sh
+LT_TEAM=ABCDE12345 LT_BUILD=2 Unity -batchmode -quit -buildTarget iOS -projectPath game -executeMethod LT.EditorTools.Builder.Ios
+```
+
+Archive it in Xcode and upload it to TestFlight from the Organizer. Set `LT_SIM=1` to build for the simulator instead. Phones get their own graphics level, chosen in `Core/Lite.cs`, and the same applies to phones in a browser.
+
 ### Sign the Mac version
 
 You need a **Developer ID Application** certificate, the Xcode command-line tools and [uv](https://docs.astral.sh/uv/). Extract `mac.tar` from the draft release, or build the app yourself, then run:

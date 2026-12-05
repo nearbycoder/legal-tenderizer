@@ -18,7 +18,7 @@ namespace LT
         string pending;
         static string Arg(string n)
         {
-            var a = System.Environment.GetCommandLineArgs();
+            var a = Cli.Args;
             int i = System.Array.IndexOf(a, n);
             return i >= 0 && i + 1 < a.Length ? a[i + 1] : null;
         }

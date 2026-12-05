@@ -99,7 +99,8 @@ namespace LT.EditorTools
             if (lps != null) lps.intValue = 0;
             rpo.ApplyModifiedPropertiesWithoutUndo();
             GraphicsSettings.defaultRenderPipeline = rp;
-            Levels(rp, Lighter());
+            var web = Lighter();
+            Levels(rp, web, Lightest(web));
 
             // New input system only
             var ps = new SerializedObject(Unsupported.GetSerializedAssetInterfaceSingleton("PlayerSettings"));
@@ -144,28 +145,50 @@ namespace LT.EditorTools
             return rp;
         }
 
-        /// Two quality levels: desktop, and web (also used by phones).
-        static void Levels(RenderPipelineAsset desktop, RenderPipelineAsset web)
+        /// For phones and tablets. One set of shadows, no second look at the depth of the scene, and smooth edges from the
+        /// chip itself, which phone chips do almost for free.
+        static UniversalRenderPipelineAsset Lightest(UniversalRenderPipelineAsset web)
         {
+            const string rpPath = "Assets/Settings/Phone_URP.asset";
+            AssetDatabase.DeleteAsset(rpPath);
+            AssetDatabase.CopyAsset(AssetDatabase.GetAssetPath(web), rpPath);
+            var rp = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(rpPath);
+            rp.msaaSampleCount = 4;
+            rp.shadowDistance = 24;
+            rp.shadowCascadeCount = 1;
+            rp.mainLightShadowmapResolution = 2048;
+            rp.supportsCameraDepthTexture = false;
+            var so = new SerializedObject(rp);
+            SetP(so, "m_ReflectionProbeBlending", false);
+            so.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(rp);
+            return rp;
+        }
+
+        /// Three quality levels: desktop, desktop browsers, and phones.
+        static void Levels(params RenderPipelineAsset[] looks)
+        {
+            string[] names = { "Desktop", "Web", "Phone" };
+            string[][] skip = { new[] { "WebGL", "Android", "iPhone" }, new[] { "Standalone", "Android", "iPhone" },
+                                new[] { "Standalone" } };
             var so = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/QualitySettings.asset")[0]);
             var list = so.FindProperty("m_QualitySettings");
-            list.arraySize = 2;
-            for (int i = 0; i < 2; i++)
+            list.arraySize = names.Length;
+            for (int i = 0; i < names.Length; i++)
             {
                 var l = list.GetArrayElementAtIndex(i);
-                l.FindPropertyRelative("name").stringValue = i == 0 ? "Desktop" : "Web";
-                l.FindPropertyRelative("customRenderPipeline").objectReferenceValue = i == 0 ? desktop : web;
+                l.FindPropertyRelative("name").stringValue = names[i];
+                l.FindPropertyRelative("customRenderPipeline").objectReferenceValue = looks[i];
                 l.FindPropertyRelative("vSyncCount").intValue = 1;
                 l.FindPropertyRelative("realtimeReflectionProbes").boolValue = true;
                 l.FindPropertyRelative("globalTextureMipmapLimit").intValue = 0;
-                l.FindPropertyRelative("skinWeights").intValue = 4;
+                l.FindPropertyRelative("skinWeights").intValue = i == 2 ? 2 : 4;
                 l.FindPropertyRelative("shadows").intValue = 2;
                 l.FindPropertyRelative("lodBias").floatValue = i == 0 ? 2 : 1.2f;
                 l.FindPropertyRelative("anisotropicTextures").intValue = i == 0 ? 2 : 1;
-                var skip = l.FindPropertyRelative("excludedTargetPlatforms");
-                var names = i == 0 ? new[] { "WebGL", "Android", "iPhone" } : new[] { "Standalone" };
-                skip.arraySize = names.Length;
-                for (int k = 0; k < names.Length; k++) skip.GetArrayElementAtIndex(k).stringValue = names[k];
+                var not = l.FindPropertyRelative("excludedTargetPlatforms");
+                not.arraySize = skip[i].Length;
+                for (int k = 0; k < skip[i].Length; k++) not.GetArrayElementAtIndex(k).stringValue = skip[i][k];
             }
             so.FindProperty("m_CurrentQuality").intValue = 0;
             var per = so.FindProperty("m_PerPlatformDefaultQuality");
@@ -173,7 +196,7 @@ namespace LT.EditorTools
             {
                 var e = per.GetArrayElementAtIndex(i);
                 string n = e.FindPropertyRelative("first").stringValue;
-                e.FindPropertyRelative("second").intValue = n == "WebGL" || n == "Android" || n == "iPhone" ? 1 : 0;
+                e.FindPropertyRelative("second").intValue = n == "WebGL" ? 1 : n == "Android" || n == "iPhone" ? 2 : 0;
             }
             so.ApplyModifiedPropertiesWithoutUndo();
         }

@@ -397,7 +397,7 @@ namespace LT
         }
         public static float Quality
         {
-            get => F("quality", Application.isMobilePlatform? .6f: Application.platform == RuntimePlatform.WebGLPlayer ? .8f : 1);
+            get => F("quality", Application.platform == RuntimePlatform.WebGLPlayer && !Lite.On ? .8f : 1);
             set => S("quality", value);
         }
         public static float Ui

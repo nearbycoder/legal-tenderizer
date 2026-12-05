@@ -39,6 +39,11 @@ namespace LT
             lastPos = p;
             Cut(cam);
         }
+        /// On a screen that is taller than it is wide, look further up and down so there is still room to see to the sides.
+        float Wide(float f) => cam.aspect >= 1.15f
+                                   ? f
+                                   : Mathf.Min(98, 2 * Mathf.Rad2Deg *
+                                                       Mathf.Atan(Mathf.Tan(f * .5f * Mathf.Deg2Rad) * 1.15f / cam.aspect));
         /// No post effects, for photographing things to cut out.
         public static void Plain(Camera c)
         {
@@ -232,7 +237,7 @@ namespace LT
             fov = Mathf.Lerp(
                 fov, Settings.Fov + (sprinting && Speed01 > .5f ? 6 : 0) + (jetting ? 6 : 0) + (Game.I.SpeedMult > 1.2f ? 5 : 0),
                 1 - Mathf.Exp(-7 * dt));
-            cam.fieldOfView = fov;
+            cam.fieldOfView = Wide(fov);
             if (!lamp)
             {
                 lamp = new GameObject("HeadLamp").AddComponent<Light>();

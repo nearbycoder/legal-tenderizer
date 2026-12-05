@@ -28,7 +28,13 @@ The built game can test itself without a window, and never touches your save. `G
 "$GAME" -batchmode -lt-pad log.txt       # tries everything with a pretend Xbox controller
 "$GAME" -batchmode -lt-smoke folder      # saves pictures and frame times
 "$GAME" -batchmode -lt-film folder -draft   # films the trailer's shots
+"$GAME" -batchmode -lt-smoke folder -lt-phone -size 1426x1003   # the same, with a phone's graphics
 ```
+
+Add `-lt-hold hands` to keep drawing one view, then record it with Xcode's Metal System Trace to see what the graphics chip spends its time on. On an iPhone simulator, pass the same switches with `SIMCTL_CHILD_LT_ARGS="-lt-pad /tmp/log.txt" xcrun simctl launch …`.
+
+## Phones
+`Core/Lite.cs` turns on the phone graphics level in the app and in mobile browsers. It has one set of shadows, edges smoothed by the chip (MSAA) instead of over several frames, a cheaper glow, and bigger, fewer bundles in the distance. `AutoQuality` caps the room at about 1.8 million pixels and draws text at full sharpness on top. If frames still run long it lowers the picture a step at a time, and tries going back up after a while. On iOS the game runs at 60 frames a second, and Unity's drop to 30 when the phone is warm is switched off.
 
 `uv run python art/audio/voices.py check` finds lines whose text no longer matches a recording.
 

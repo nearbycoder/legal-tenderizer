@@ -34,7 +34,7 @@ namespace LT
             m.SetTexture("_Tex", t);
             m.SetFloat("_Add", a);
             m.SetFloat("_Boost", boost);
-            m.SetFloat("_Soft", sf);
+            m.SetFloat("_Soft", Lite.On ? 0 : sf); // phones skip the depth picture this needs
             return m;
         }
 

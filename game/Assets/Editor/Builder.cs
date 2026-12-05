@@ -42,6 +42,69 @@ namespace LT.EditorTools
             Player(BuildTarget.WebGL, "Web");
         }
 
+        /// Makes the Xcode project. Set LT_SIM=1 for the simulator, and LT_TEAM to your Apple team to sign it.
+        [MenuItem("Legal Tenderizer/Build/iPhone and iPad")]
+        public static void Ios()
+        {
+            bool sim = Environment.GetEnvironmentVariable("LT_SIM") == "1";
+            var ios = NamedBuildTarget.iOS;
+            PlayerSettings.SetApplicationIdentifier(ios, "com.nearbycoder.legaltenderizer");
+            PlayerSettings.SetScriptingBackend(ios, ScriptingImplementation.IL2CPP);
+            PlayerSettings.iOS.sdkVersion = sim ? iOSSdkVersion.SimulatorSDK : iOSSdkVersion.DeviceSDK;
+            PlayerSettings.iOS.simulatorSdkArchitecture = AppleMobileArchitectureSimulator.ARM64;
+            PlayerSettings.iOS.targetDevice = iOSTargetDevice.iPhoneAndiPad;
+            PlayerSettings.iOS.appleDeveloperTeamID = Environment.GetEnvironmentVariable("LT_TEAM") ?? "";
+            PlayerSettings.iOS.appleEnableAutomaticSigning = true;
+            PlayerSettings.iOS.buildNumber = Environment.GetEnvironmentVariable("LT_BUILD") ?? "1";
+            // Apple's icons are square and solid. They round the corners themselves.
+            var square = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/AppIconSquare.png");
+            foreach (var kind in PlayerSettings.GetSupportedIconKinds(ios))
+            {
+                var icons = PlayerSettings.GetPlatformIcons(ios, kind);
+                foreach (var icon in icons) icon.SetTextures(square);
+                PlayerSettings.SetPlatformIcons(ios, kind, icons);
+            }
+            // Lets the game fill both screens of a folding iPhone, and any window on an iPad.
+            PlayerSettings.iOS.requiresFullScreen = false;
+            // A thumb near the edge shouldn't leave the game.
+            PlayerSettings.iOS.deferSystemGesturesMode = UnityEngine.iOS.SystemGestureDeferMode.All;
+            PlayerSettings.iOS.hideHomeButton = true;
+            PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
+            PlayerSettings.allowedAutorotateToPortrait = PlayerSettings.allowedAutorotateToPortraitUpsideDown =
+                false; // Lite turns these on for tablets and folding phones
+            PlayerSettings.allowedAutorotateToLandscapeLeft = PlayerSettings.allowedAutorotateToLandscapeRight = true;
+            // Unity would drop to 30 frames a second when the phone gets warm. The game draws a smaller picture instead.
+            var ps = new SerializedObject(Unsupported.GetSerializedAssetInterfaceSingleton("PlayerSettings"));
+            ps.FindProperty("adjustIOSFPSUsingThermalState").boolValue = false;
+            ps.ApplyModifiedPropertiesWithoutUndo();
+            Player(BuildTarget.iOS, sim ? "iOS-Simulator" : "iOS");
+        }
+
+#if UNITY_IOS
+        [UnityEditor.Callbacks.PostProcessBuild]
+        public static void IosInfo(BuildTarget target, string path)
+        {
+            if (target != BuildTarget.iOS) return;
+            string file = Path.Combine(path, "Info.plist");
+            var info = new UnityEditor.iOS.Xcode.PlistDocument();
+            info.ReadFromFile(file);
+            var r = info.root;
+            r.SetBoolean("ITSAppUsesNonExemptEncryption", false);
+            r.SetBoolean("GCSupportsControllerUserInteraction", true);
+            r.CreateArray("GCSupportedGameControllers").AddDict().SetString("ProfileName", "ExtendedGamepad");
+            r.SetString("LSApplicationCategoryType", "public.app-category.games");
+            // A regular iPhone is always held sideways. An iPad window can be any shape.
+            var phone = r.CreateArray("UISupportedInterfaceOrientations");
+            var pad = r.CreateArray("UISupportedInterfaceOrientations~ipad");
+            foreach (string o in new[] { "LandscapeLeft", "LandscapeRight", "Portrait", "PortraitUpsideDown" })
+            {
+                if (o[0] == 'L') phone.AddString("UIInterfaceOrientation" + o);
+                pad.AddString("UIInterfaceOrientation" + o);
+            }
+            info.WriteToFile(file);
+        }
+#endif
+
         static void Player(BuildTarget target, string name)
         {
             ProjectSetup.Identity();

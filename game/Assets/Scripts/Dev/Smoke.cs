@@ -6,16 +6,19 @@ namespace LT
 {
     /// Self-test for built players: `-lt-smoke <folder>` runs through the main stages, saves screenshots and frame times, then
     /// quits.
+    /// Add `-lt-phone` for the phone's graphics settings, `-size WxH`, or `-lt-hold hands` to keep drawing one view for Apple's
+    /// graphics profiler.
     /// `-lt-bot <logfile>` plays a whole run at high speed and logs the pacing.
     [DefaultExecutionOrder(10000)]
     public class Smoke : MonoBehaviour
     {
         public static bool On;
-        static string dir, bot;
+        static string dir, bot, hold;
+        int held;
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Boot()
         {
-            var a = System.Environment.GetCommandLineArgs();
+            var a = Cli.Args;
             int i = System.Array.IndexOf(a, "-lt-bot");
             if (i >= 0)
                 bot = a[i + 1];
@@ -35,15 +38,30 @@ namespace LT
         void LateUpdate()
         {
             if (pending == null) return;
+            if (hold != null)
+            {
+                Shot.Cost(Bench.W, Bench.H, 10);
+                if (++held > 60) Application.Quit();
+                return;
+            }
             Shot.Take(pending);
             File.AppendAllText(
                 Path.Combine(dir, "smoke.txt"),
-                $"{Path.GetFileNameWithoutExtension(pending)}: {Shot.Cost(2560, 1440):0.00} ms to draw at 2560x1440\n");
+                $"{Path.GetFileNameWithoutExtension(pending)}: {Shot.Cost(Bench.W, Bench.H):0.00} ms to draw at {Bench.W}x{Bench.H}\n");
             Bench.Run(Path.Combine(dir, "bench.txt"), Path.GetFileNameWithoutExtension(pending));
             pending = null;
         }
         IEnumerator Start()
         {
+            var args = Cli.Args;
+            int keep = System.Array.IndexOf(args, "-lt-hold"), size = System.Array.IndexOf(args, "-size");
+            if (keep > 0) hold = args[keep + 1];
+            if (size > 0)
+            {
+                var wh = args[size + 1].Split('x');
+                Bench.W = int.Parse(wh[0]);
+                Bench.H = int.Parse(wh[1]);
+            }
             QualitySettings.vSyncCount = 0;
             Application.targetFrameRate = -1;
             yield return new WaitForSecondsRealtime(3);
@@ -128,6 +146,7 @@ namespace LT
         }
         IEnumerator Snap(string n)
         {
+            if (hold != null && hold != n) yield break;
             float t = 0, worst = 0;
             int c = 0;
             while (t < 1.2f)

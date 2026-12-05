@@ -46,7 +46,7 @@
     streamingAssetsUrl: 'StreamingAssets', companyName: {{{ JSON.stringify(COMPANY_NAME) }}}, productName: {{{ JSON.stringify(PRODUCT_NAME) }}}, productVersion: {{{ JSON.stringify(PRODUCT_VERSION) }}},
     autoSyncPersistentDataPath: true,
     disabledCanvasEvents: xbox ? ['dragstart'] : ['contextmenu', 'dragstart'], // Edge on Xbox keeps its controller switch in the pop-up menu
-    devicePixelRatio: Math.min(window.devicePixelRatio || 1, xbox ? 1 : phone ? 1.5 : 1.75),
+    devicePixelRatio: Math.min(window.devicePixelRatio || 1, xbox ? 1 : phone ? 2 : 1.75),
     showBanner: (m, t) => { if (t === 'error') fail(m); else console.warn(m); },
   };
   function fail(m) { note.textContent = m || 'The game could not start in this browser. The desktop version is a free download.'; fill.style.background = '#857a90'; }

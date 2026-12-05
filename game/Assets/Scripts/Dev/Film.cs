@@ -50,7 +50,7 @@ namespace LT
 
         static string Arg(string n)
         {
-            var a = Environment.GetCommandLineArgs();
+            var a = Cli.Args;
             int i = Array.IndexOf(a, n);
             return i >= 0 && i + 1 < a.Length ? a[i + 1] : null;
         }
@@ -60,7 +60,7 @@ namespace LT
             dir = Arg("-lt-film");
             if (dir == null) return;
             only = Arg("-only")?.Split(',');
-            draft = Environment.GetCommandLineArgs().Contains("-draft");
+            draft = Cli.Args.Contains("-draft");
             Directory.CreateDirectory(dir);
             Game.NoSave = true;
             Application.runInBackground = true;

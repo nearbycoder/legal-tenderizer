@@ -32,7 +32,17 @@ namespace LT
             {
                 bloom.intensity.value *= .55f;
                 bloom.threshold.value = 1.25f;
+                if (Lite.On)
+                {
+                    bloom.highQualityFiltering.value = false;
+                    bloom.filter.Override(BloomFilterMode.Dual);
+                    bloom.downscale.Override(BloomDownscaleMode.Quarter);
+                    bloom.maxIterations.Override(4);
+                }
             }
+            if (Lite.On && Camera.main)
+                Camera.main.GetUniversalAdditionalCameraData().antialiasing =
+                    AntialiasingMode.None; // the chip smooths edges itself
         }
         public void Push()
         {

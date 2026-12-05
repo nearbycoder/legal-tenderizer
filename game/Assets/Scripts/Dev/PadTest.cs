@@ -18,7 +18,7 @@ namespace LT
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Boot()
         {
-            var a = System.Environment.GetCommandLineArgs();
+            var a = Cli.Args;
             int i = System.Array.IndexOf(a, "-lt-pad");
             if (i < 0 || i + 1 >= a.Length) return;
             log = a[i + 1];
