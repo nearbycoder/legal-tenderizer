@@ -313,7 +313,7 @@ namespace LT
             }
             if (popL.Count < 12)
             {
-                var l = pops.L("+" + Num.Money(payAcc), "pop h" + (payLuck ? " luck" : payCrit ? " crit" : ""));
+                var l = pops.L("+" + Num.Money(payAcc), "floating-payout h" + (payLuck ? " luck" : payCrit ? " crit" : ""));
                 popL.Add(new Pop { l = l, w = payAt + new Vector3(UnityEngine.Random.Range(-1.1f, 1.1f),
                                                                   UnityEngine.Random.Range(.3f, .9f), .6f) });
             }

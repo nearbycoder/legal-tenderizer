@@ -159,9 +159,9 @@ Label { margin: 0; padding: 0; }
 .banner.out { opacity: 0; scale: 1 0.3; }
 .banner .b { font-size: 84px; color: var(--brass); letter-spacing: 3px; text-shadow: 0 5px 0 #5b2d0c; }
 .banner .s { font-size: 29px; margin-top: -10px; }
-.pop { position: absolute; font-size: 34px; color: var(--brass); -unity-text-outline-width: 1.6px; -unity-text-outline-color: var(--night); }
-.pop.crit { color: #ff7a69; font-size: 48px; }
-.pop.luck { color: var(--violet); font-size: 44px; }
+.floating-payout { position: absolute; font-size: 34px; color: var(--brass); -unity-text-outline-width: 1.6px; -unity-text-outline-color: var(--night); }
+.floating-payout.crit { color: #ff7a69; font-size: 48px; }
+.floating-payout.luck { color: var(--violet); font-size: 44px; }
 
 .tip { position: absolute; left: 28px; bottom: 200px; flex-direction: row; align-items: flex-end; transition: translate 320ms ease-out-back, opacity 240ms; }
 .tip.out { translate: -720px 0; opacity: 0; }

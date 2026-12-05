@@ -4,6 +4,7 @@ using System.IO;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
+using UnityEngine.UIElements;
 
 namespace LT
 {
@@ -151,10 +152,20 @@ namespace LT
             pl.yaw = 180;
             pl.pitch = 4;
             yield return W(.8f);
+            var wallet = ui.Hud.Q(className: "wallet");
+            float walletHeight = wallet.layout.height, maxHeightChange = 0;
+            void MeasureWallet(GeometryChangedEvent e) =>
+                maxHeightChange = Mathf.Max(maxHeightChange, Mathf.Abs(e.newRect.height - walletHeight));
+            wallet.RegisterCallback<GeometryChangedEvent>(MeasureWallet);
+            int level = Game.I.S.level;
+            Game.I.S.xp = GameState.XpNeed(level) - .5;
             double cash = Game.I.S.money;
             yield return Trigger(true, 1.2f);
             yield return W(.6f);
+            wallet.UnregisterCallback<GeometryChangedEvent>(MeasureWallet);
             Check("right trigger feeds Gus", Game.I.S.money > cash, "$" + Game.I.S.money);
+            Check("wallet stays in place through payouts and a level-up",
+                  Game.I.S.level > level && walletHeight > 0 && maxHeightChange < .5f, $"height changed by {maxHeightChange:0.##}");
 
             // the menus in the game, with everything unlocked
             foreach (var u in Content.Upgrades)
