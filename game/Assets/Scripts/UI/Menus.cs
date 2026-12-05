@@ -915,6 +915,11 @@ namespace LT
             Slide("Money detail", .5f, 1.6f, .1f, () => Settings.Quality, x => Settings.Quality = x, P);
             Slide("Text size", .8f, 1.3f, .05f, () => Settings.Ui, x => Settings.Ui = x, P);
             if (!Application.isMobilePlatform) Flip("Full screen", () => Screen.fullScreen, x => Screen.fullScreen = x);
+#if UNITY_IOS
+            w.L("Help", "sec h");
+            w.B("Game support", () => Application.OpenURL(Links.Support), "ghost");
+            w.B("Privacy policy", () => Application.OpenURL(Links.Privacy), "ghost");
+#endif
             b.B("Done", Back);
         }
         void Wardrobe(VisualElement v)
@@ -997,7 +1002,9 @@ namespace LT
             P("Icons", "Phosphor");
             b.L("Legal Tenderizer is free and open source.", "sub c");
             b.B("See how it's made", () => Application.OpenURL(Links.Code), "ghost", "github-logo");
+#if !UNITY_IOS
             b.B("Buy me a coffee", () => Application.OpenURL(Links.Coffee), "", "coffee");
+#endif
             b.B("Back", Back, "ghost first");
         }
         void Credits(VisualElement v)
@@ -1022,13 +1029,17 @@ namespace LT
                     UnityEngine.SceneManagement.SceneManager.LoadScene(0);
                 },
                 "first");
+#if !UNITY_IOS
             b.B("Buy me a coffee", () => Application.OpenURL(Links.Coffee), "ghost", "coffee");
+#endif
         }
     }
 
     public static class Links
     {
         public const string Code = "https://github.com/nearbycoder/legal-tenderizer",
+                            Support = "https://nearbycoder.github.io/legal-tenderizer/support/",
+                            Privacy = "https://nearbycoder.github.io/legal-tenderizer/privacy/",
                             Coffee = "https://buymeacoffee.com/nearbycoder";
     }
     /// What survives from one heist to the next.

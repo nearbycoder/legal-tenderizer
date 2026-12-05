@@ -83,6 +83,11 @@ h1 img { width: min(620px, 86vw, 60svh); height: auto; margin: 6px auto 0; filte
 .open img { width: clamp(150px, 24vw, 320px); height: auto; flex: none; }
 .open p { max-width: 32em; margin: 14px 0 24px; font-size: 21px; }
 footer { padding: 24px var(--edge) 32px; font-size: 16px; }
+.help-page { max-width: 46rem; margin: auto; padding: clamp(28px, 6vw, 72px) 24px; }
+.help-page h1 { margin: 24px 0; font: 900 clamp(48px, 8vw, 80px)/1 Londrina, system-ui, sans-serif; }
+.help-page h2 { margin-top: 32px; font-size: 34px; }
+.help-page p { margin-top: 16px; }
+.help-page a, footer a { color: var(--cash); }
 
 @media (max-width: 860px) {
   .counter { flex-direction: column; text-align: center; padding-block: 18px 24px; } .counter .go { justify-content: center; }
