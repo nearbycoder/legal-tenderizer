@@ -58,7 +58,36 @@ jobs:
           sudo chown -R "$USER" Builds && cd Builds && rm -rf ./*/*DoNotShip
           case ${{ matrix.name }} in
             Windows) cd Windows && zip -qr ../LegalTenderizer-Windows.zip . ;;
-            Linux) tar -czf LegalTenderizer-Linux.tar.gz -C Linux . ;;
+            Linux)
+              tar -czf LegalTenderizer-Linux.tar.gz -C Linux .
+              command -v mksquashfs >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq squashfs-tools)
+              rm -rf AppDir && cp -a Linux AppDir
+              chmod +x AppDir/LegalTenderizer.x86_64
+              printf '%s\n' \
+                '#!/bin/sh' \
+                'HERE="${APPDIR:-$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)}"' \
+                'cd "$HERE" || exit 1' \
+                'exec "$HERE/LegalTenderizer.x86_64" "$@"' \
+                > AppDir/AppRun
+              chmod +x AppDir/AppRun
+              printf '%s\n' \
+                '[Desktop Entry]' \
+                'Type=Application' \
+                'Name=Legal Tenderizer' \
+                'Comment=You stole a billion bundles of cash. Feed the lot to Gus.' \
+                'Exec=LegalTenderizer.x86_64' \
+                'Icon=legal-tenderizer' \
+                'Categories=Game;' \
+                'Terminal=false' \
+                > AppDir/legal-tenderizer.desktop
+              cp ../site/img/icon.png AppDir/legal-tenderizer.png
+              cp ../site/img/icon.png AppDir/.DirIcon
+              curl -fsSL -o runtime-x86_64 https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-x86_64
+              mksquashfs AppDir payload.squashfs -root-owned -noappend -no-xattrs -comp gzip -b 131072 -quiet
+              cat runtime-x86_64 payload.squashfs > LegalTenderizer-x86_64.AppImage
+              chmod +x LegalTenderizer-x86_64.AppImage
+              rm -rf AppDir runtime-x86_64 payload.squashfs
+              ;;
             Web) cd Web && zip -qr ../LegalTenderizer-Web.zip . ;;
             Mac) tar -cf mac.tar LegalTenderizer.app ;;
           esac
@@ -85,5 +114,5 @@ jobs:
           gh release view "${release[@]}" >/dev/null || gh release create "${release[@]}" --verify-tag --draft --generate-notes
           # A release that is already out was built by hand, with the soundtrack. Leave it alone.
           if [[ $(gh release view "${release[@]}" --json isDraft -q .isDraft) == true ]]; then
-            gh release upload "${release[@]}" --clobber LegalTenderizer-Windows.zip LegalTenderizer-Linux.tar.gz LegalTenderizer-Web.zip mac.tar
+            gh release upload "${release[@]}" --clobber LegalTenderizer-Windows.zip LegalTenderizer-Linux.tar.gz LegalTenderizer-x86_64.AppImage LegalTenderizer-Web.zip mac.tar
           fi
