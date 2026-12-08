@@ -86,13 +86,8 @@ const u = navigator.userAgent, os = /Android/i.test(u) ? 'android' : /Windows/.t
 const mine = document.querySelector(`[data-os="${os}"]`);
 if (mine) {
   mine.classList.add('mine');
-  if (os === 'android') {
-    $('get').href = '#droiddeck';
-    $('get').textContent = 'Install on DroidDeck';
-  } else {
-    $('get').href = mine.querySelector('a').href;
-    $('get').textContent = mine.querySelector('a').textContent;
-  }
+  $('get').href = mine.querySelector('a').href;
+  $('get').textContent = mine.querySelector('a').textContent;
 }
 
 // One-tap copy for DroidDeck's Add -> GitHub flow.

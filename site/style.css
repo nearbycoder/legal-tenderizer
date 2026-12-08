@@ -72,7 +72,7 @@ h1 img { width: min(620px, 86vw, 60svh); height: auto; margin: 6px auto 0; filte
 
 .get { padding: clamp(56px, 7vw, 100px) var(--edge); background: #1f4a3a; }
 .get > p { margin: 10px 0 clamp(24px, 3vw, 40px); font-size: 21px; max-width: 34em; }
-.get ul { list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(26px, 4vw, 60px); }
+.get ul { list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(26px, 3.4vw, 52px); }
 .get li { border-top: 5px solid #3d7a60; padding-top: 20px; }
 .get li.mine { border-color: var(--brass); }
 .get li .btn { margin: 16px 0 20px; }
@@ -98,6 +98,7 @@ footer { padding: 24px var(--edge) 32px; font-size: 16px; }
 .help-page p { margin-top: 16px; }
 .help-page a, footer a { color: var(--cash); }
 
+@media (max-width: 1180px) { .get ul { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 860px) {
   .counter { flex-direction: column; text-align: center; padding-block: 18px 24px; } .counter .go { justify-content: center; }
   .floor, .floor:nth-child(even) { margin-inline: calc(var(--i) * 1.6vw); grid-template-columns: minmax(0, 1fr); background-size: auto 190px, auto; padding: 96px 18px 34px; }

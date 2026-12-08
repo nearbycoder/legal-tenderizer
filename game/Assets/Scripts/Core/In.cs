@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.Controls;
+using UnityEngine.InputSystem.Utilities;
 
 namespace LT
 {
@@ -43,6 +44,9 @@ namespace LT
         static void Reset()
         {
             InputSystem.onDeviceChange -= Plug;
+            escWatch?.Dispose();
+            escWatch = null;
+            escSeen = escNow = false;
             Changed = Unplugged = null;
             ready = hush = Menu = Scene = Bot = false;
         }
@@ -77,8 +81,14 @@ namespace LT
             {
                 ready = true;
                 InputSystem.onDeviceChange += Plug;
+                escWatch = InputSystem.onAnyButtonPress.Call(c =>
+                                                             {
+                                                                 if (c is KeyControl k && k.keyCode == Key.Escape) escSeen = true;
+                                                             });
                 if (G != null && !Bot) Pick(Device.Pad);
             }
+            escNow = escSeen && !Bot;
+            escSeen = false;
             RumbleTick();
             if (Bot) return;
             bool touch = Touchscreen.current != null && Touchscreen.current.primaryTouch.press.isPressed,
@@ -91,7 +101,10 @@ namespace LT
             else if (G != null && (G.leftStick.ReadValue().sqrMagnitude > .1f || G.rightStick.ReadValue().sqrMagnitude > .1f ||
                                    G.dpad.ReadValue().sqrMagnitude > .1f || PadButton))
                 Pick(Device.Pad);
-            else if (K != null && K.anyKey.wasPressedThisFrame || click && Device != Device.Touch)
+            // Android's Back button arrives as Escape. It shouldn't swap a phone's touch controls for keyboard hints.
+            else if (K != null && K.anyKey.wasPressedThisFrame &&
+                         !(Application.isMobilePlatform && K.escapeKey.wasPressedThisFrame) ||
+                     click && Device != Device.Touch)
                 Pick(Device.Keys);
         }
         /// Whether a menu should show the mouse arrow. With a controller it only appears while the mouse moves.
@@ -294,7 +307,11 @@ namespace LT
         public static bool Knacks => Hit(Key.Q) || PadHit(g => g.dpad.up) || TouchPad.Down("knacks");
         public static bool Ledger =>
             Hit(Key.I) || PadHit(g => g.dpad.right) || PadHit(g => g.selectButton) || TouchPad.Down("ledger");
-        public static bool Esc => Hit(Key.Escape) || PadHit(g => g.startButton) || TouchPad.Down("pause");
+        public static bool Esc => Hit(Key.Escape) || escNow || PadHit(g => g.startButton) || TouchPad.Down("pause");
+        /// Android's Back button presses and lets go of Escape at the same moment, too fast for wasPressedThisFrame,
+        /// so every press is also caught as it arrives and counted once, in the frame that reads it.
+        static System.IDisposable escWatch;
+        static bool escSeen, escNow;
         public static bool Back => PadHit(g => g.buttonEast);
         public static bool Submit => PadHit(g => g.buttonSouth) || Hit(Key.Enter);
         public static bool Many => PadHit(g => g.buttonWest);

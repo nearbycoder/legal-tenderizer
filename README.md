@@ -2,7 +2,7 @@
 
 Two raccoons broke into a vault holding exactly 1,000,000,000 bundles of cash. Every bill is numbered, so they can't spend any of it. They're feeding it to Gus instead.
 
-**[Play it in your browser](https://nearbycoder.github.io/legal-tenderizer/#play)** · **[Download it for Windows, Mac or Linux](https://github.com/nearbycoder/legal-tenderizer/releases/latest)** · **[Watch the trailer](https://nearbycoder.github.io/legal-tenderizer/#trailer)**
+**[Play it in your browser](https://nearbycoder.github.io/legal-tenderizer/#play)** · **[Download it for Windows, Mac, Linux or Android](https://github.com/nearbycoder/legal-tenderizer/releases/latest)** · **[Watch the trailer](https://nearbycoder.github.io/legal-tenderizer/#trailer)**
 
 It's free and open source. If you enjoy it, you can [buy me a coffee](https://buymeacoffee.com/nearbycoder).
 
@@ -67,6 +67,16 @@ LT_TEAM=ABCDE12345 LT_BUILD=2 Unity -batchmode -quit -buildTarget iOS -projectPa
 ```
 
 Archive it in Xcode and upload it to TestFlight from the Organizer. Set `LT_SIM=1` to build for the simulator instead. Phones get their own graphics level, chosen in `Core/Lite.cs`, and the same applies to phones in a browser.
+
+### Android
+
+**Legal Tenderizer > Build > Android** makes `Builds/Android/LegalTenderizer.apk`. Set `LT_BUILD` to a higher number for each release so phones accept it as an update. To sign it with your own key instead of Unity's debug key, also set `LT_KEYSTORE`, `LT_KEY_ALIAS` and `LT_KEYSTORE_PASS`:
+
+```sh
+LT_BUILD=2 LT_KEYSTORE=~/keys/lt.keystore LT_KEY_ALIAS=lt LT_KEYSTORE_PASS=... Unity -batchmode -quit -buildTarget Android -projectPath game -executeMethod LT.EditorTools.Builder.Android
+```
+
+Upload it to the release as `LegalTenderizer-Android.apk`, the name the website links to. Keep the key safe: Android only installs an update signed with the same key.
 
 ### Sign the Mac version
 

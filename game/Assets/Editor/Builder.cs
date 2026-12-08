@@ -69,15 +69,64 @@ namespace LT.EditorTools
             // A thumb near the edge shouldn't leave the game.
             PlayerSettings.iOS.deferSystemGesturesMode = UnityEngine.iOS.SystemGestureDeferMode.All;
             PlayerSettings.iOS.hideHomeButton = true;
-            PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
-            PlayerSettings.allowedAutorotateToPortrait = PlayerSettings.allowedAutorotateToPortraitUpsideDown =
-                false; // Lite turns these on for tablets and folding phones
-            PlayerSettings.allowedAutorotateToLandscapeLeft = PlayerSettings.allowedAutorotateToLandscapeRight = true;
+            Sideways();
             // Unity would drop to 30 frames a second when the phone gets warm. The game draws a smaller picture instead.
             var ps = new SerializedObject(Unsupported.GetSerializedAssetInterfaceSingleton("PlayerSettings"));
             ps.FindProperty("adjustIOSFPSUsingThermalState").boolValue = false;
             ps.ApplyModifiedPropertiesWithoutUndo();
             Player(BuildTarget.iOS, sim ? "iOS-Simulator" : "iOS");
+        }
+
+        /// Makes an APK for Android phones, tablets and handhelds. LT_BUILD sets the version code. To sign it with your
+        /// own key, set LT_KEYSTORE, LT_KEY_ALIAS and LT_KEYSTORE_PASS; otherwise Unity uses this computer's debug key.
+        [MenuItem("Legal Tenderizer/Build/Android")]
+        public static void Android()
+        {
+            var android = NamedBuildTarget.Android;
+            PlayerSettings.SetApplicationIdentifier(android, "com.nearbycoder.legaltenderizer");
+            PlayerSettings.SetScriptingBackend(android, ScriptingImplementation.IL2CPP);
+            PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
+            PlayerSettings.Android.bundleVersionCode = int.Parse(Environment.GetEnvironmentVariable("LT_BUILD") ?? "1");
+            PlayerSettings.Android.splitApplicationBinary = false;
+            EditorUserBuildSettings.buildAppBundle = false; // one file people can install themselves
+            string keystore = Environment.GetEnvironmentVariable("LT_KEYSTORE");
+            PlayerSettings.Android.useCustomKeystore = !string.IsNullOrEmpty(keystore);
+            if (PlayerSettings.Android.useCustomKeystore)
+            {
+                PlayerSettings.Android.keystoreName = keystore;
+                PlayerSettings.Android.keyaliasName = Environment.GetEnvironmentVariable("LT_KEY_ALIAS");
+                PlayerSettings.Android.keystorePass = PlayerSettings.Android.keyaliasPass =
+                    Environment.GetEnvironmentVariable("LT_KEYSTORE_PASS");
+            }
+            // Launchers cut the icon to their own shape, so Gus sits on a layer of his own over a plain background.
+            var back = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/AppIconAndroidBack.png");
+            var front = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/AppIconAndroidFront.png");
+            var square = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/AppIconSquare.png");
+            foreach (var kind in PlayerSettings.GetSupportedIconKinds(android))
+            {
+                var icons = PlayerSettings.GetPlatformIcons(android, kind);
+                foreach (var icon in icons)
+                    if (icon.maxLayerCount == 2)
+                        icon.SetTextures(back, front); // adaptive: background, then Gus
+                    else
+                        icon.SetTextures(square);
+                PlayerSettings.SetPlatformIcons(android, kind, icons);
+            }
+            Sideways();
+            // With predictive back on, Android 16 keeps the Back gesture to itself. Off, it arrives as Escape and opens
+            // or closes the pause menu like everywhere else.
+            var ps = new SerializedObject(Unsupported.GetSerializedAssetInterfaceSingleton("PlayerSettings"));
+            ps.FindProperty("androidPredictiveBackSupport").boolValue = false;
+            ps.ApplyModifiedPropertiesWithoutUndo();
+            Player(BuildTarget.Android, "Android/LegalTenderizer.apk");
+        }
+
+        static void Sideways()
+        {
+            PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
+            PlayerSettings.allowedAutorotateToPortrait = PlayerSettings.allowedAutorotateToPortraitUpsideDown =
+                false; // Lite turns these on for tablets and folding phones
+            PlayerSettings.allowedAutorotateToLandscapeLeft = PlayerSettings.allowedAutorotateToLandscapeRight = true;
         }
 
 #if UNITY_IOS
